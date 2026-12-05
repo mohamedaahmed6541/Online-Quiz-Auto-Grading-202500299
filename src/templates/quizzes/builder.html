@@ -1,0 +1,120 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Quiz Builder</title>
+</head>
+<body>
+
+    <h1>Quiz Builder - {{ quiz.title }}</h1>
+
+    <a href="/quizzes/dashboard">Dashboard</a>
+    |
+    <a href="/logout">Logout</a>
+
+    <p>Duration: {{ quiz.duration_minutes }} minutes</p>
+
+    <p>
+        Status:
+        {% if quiz.is_published %}
+            Published
+        {% else %}
+            Draft
+        {% endif %}
+    </p>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    {% if success %}
+        <p style="color: green;">{{ success }}</p>
+    {% endif %}
+
+    <hr>
+
+    {% if not quiz.is_published %}
+
+        <h2>Add Questions Manually</h2>
+
+        <form method="POST"
+              action="/quizzes/{{ quiz.id }}/add">
+
+            <select name="question_id" required>
+
+                {% for question in available %}
+                    <option value="{{ question.id }}">
+                        {{ question.text }}
+                        ({{ question.points }} points)
+                    </option>
+                {% endfor %}
+
+            </select>
+
+            <button type="submit">Add Question</button>
+
+        </form>
+
+        <hr>
+
+        <h2>Add Random Questions</h2>
+
+        <form method="POST"
+              action="/quizzes/{{ quiz.id }}/random">
+
+            <label>Number of Questions:</label>
+
+            <input type="number" name="count"
+                   min="1" value="1" required>
+
+            <br><br>
+
+            <label>Topic (Optional):</label>
+            <input type="text" name="topic">
+
+            <br><br>
+
+            <button type="submit">
+                Add Random Questions
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Selected Questions ({{ selected|length }})</h2>
+
+    <ol>
+
+        {% for question in selected %}
+
+            <li>
+                {{ question.text }}
+                - {{ question.points }} points
+            </li>
+
+        {% else %}
+
+            <li>No questions added yet.</li>
+
+        {% endfor %}
+
+    </ol>
+
+    <hr>
+
+    {% if not quiz.is_published %}
+
+        <form method="POST"
+              action="/quizzes/{{ quiz.id }}/publish">
+
+            <button type="submit">Publish Quiz</button>
+
+        </form>
+
+    {% endif %}
+
+</body>
+</html>
