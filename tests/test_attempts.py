@@ -114,7 +114,9 @@ def test_submit_locks_attempt(mock_factory, client):
     mock_factory.get_repository.return_value = mock_repo
     login_as_student(client)
 
-    response = client.post("/attempts/10/submit")
+    with patch("controllers.attempt_controller.auto_grade") as mock_grade:
+        response = client.post("/attempts/10/submit")
 
-    assert response.headers["Location"] == "/attempts/10"
+    assert response.headers["Location"] == "/grading/result/10"
     mock_repo.submit.assert_called_once_with(10)
+    mock_grade.assert_called_once_with(10)
