@@ -33,3 +33,20 @@ class AnswerRepository:
         for row in rows:
             selected[row["question_id"]] = json.loads(row["selected_option_ids"])
         return selected
+    
+    def get_answers(self, attempt_id):
+        cursor = self.db.cursor(dictionary=True, buffered=True)
+        cursor.execute("SELECT * FROM answers WHERE attempt_id=%s", (attempt_id,))
+        rows = cursor.fetchall()
+        answers = []
+        for row in rows:
+            row["selected_option_ids"] = json.loads(row["selected_option_ids"] or "[]")
+            answers.append(Answer(**row))
+        return answers
+
+    def save_grade(self, answer_id, is_correct, points_earned):
+        cursor = self.db.cursor()
+        cursor.execute(
+            "UPDATE answers SET is_correct=%s, points_earned=%s WHERE id=%s",
+            (is_correct, points_earned, answer_id)
+        )

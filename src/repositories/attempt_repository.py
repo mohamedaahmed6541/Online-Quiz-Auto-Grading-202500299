@@ -93,3 +93,10 @@ class AttemptRepository:
             "WHERE id=%s AND status='in_progress'",
             (attempt_id,)
         )
+        
+    def update_score_and_status(self, attempt_id, score, status):
+        cursor = self.db.cursor()
+        cursor.execute(
+            "UPDATE attempts SET score=%s, status=%s WHERE id=%s",
+            (score, status, attempt_id)
+        )
