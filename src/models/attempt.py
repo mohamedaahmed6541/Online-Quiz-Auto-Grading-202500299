@@ -47,7 +47,17 @@ class Answer:
         self.selected_option_ids = selected_option_ids
         self.is_correct = is_correct
         self.points_earned = points_earned
-
+        
+    def auto_grade(self, correct_option_ids, question_points):
+        selected = sorted(self.selected_option_ids or [])
+        correct = sorted(correct_option_ids)
+        self.is_correct = len(selected) > 0 and selected == correct
+        if self.is_correct:
+            self.points_earned = question_points
+        else:
+            self.points_earned = 0
+        return self.points_earned    
+        
 
 class TabSwitchEvent:
     def __init__(self, id, attempt_id, left_at, returned_at):
