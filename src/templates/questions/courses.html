@@ -1,0 +1,26 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Courses</title>
+</head>
+<body>
+    <h1>Question Bank</h1>
+    <p>Welcome, {{ session["name"] }}</p>
+    <a href="/logout">Logout</a>
+    <hr>
+
+    <h2>Select a Course</h2>
+
+    {% for course in courses %}
+        <p>
+            {{ course.title }} ({{ course.code }})
+            <a href="/questions/course/{{ course.id }}">
+                Open Question Bank
+            </a>
+        </p>
+    {% else %}
+        <p>No courses assigned to you.</p>
+    {% endfor %}
+</body>
+</html>
