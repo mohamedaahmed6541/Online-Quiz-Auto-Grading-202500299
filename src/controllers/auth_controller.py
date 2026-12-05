@@ -60,7 +60,7 @@ def login():
 def dashboard():
     role = session.get("role")
     if role == "student":
-        return render_template("student/dashboard.html", name=session["name"])
+        return redirect("/enrollment/")
     elif role == "instructor":
         return redirect("/quizzes/dashboard")
     elif role == "admin":
