@@ -27,9 +27,11 @@ def test_login_student_goes_to_dashboard(mock_factory, client):
     mock_repo.get_by_email.return_value = User(1, "Ali", "a@a.com", generate_password_hash("secret1"), "student", None)
     mock_factory.get_repository.return_value = mock_repo
 
-    response = client.post("/login", data={"email": "a@a.com", "password": "secret1"}, follow_redirects=True)
+    response = client.post("/login", data={"email": "a@a.com", "password": "secret1"})
+    assert response.headers["Location"] == "/dashboard"
 
-    assert b"Welcome, Ali" in response.data
+    response = client.get("/dashboard")
+    assert response.headers["Location"] == "/enrollment/"
 
 
 @patch("controllers.auth_controller.RepositoryFactory")
