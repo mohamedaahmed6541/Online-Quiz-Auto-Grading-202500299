@@ -8,9 +8,7 @@
 <body>
     <h1>{{ quiz.title }}</h1>
 
-    {% if locked %}
-    <p>This attempt was submitted at {{ attempt.submit_time }}. It can no longer be changed.</p>
-    {% else %}
+
     <div style="position: sticky; top: 0; background: white; padding: 8px; border-bottom: 1px solid #ccc;">
         Time left: <strong id="timer" data-seconds="{{ seconds_left }}"></strong>
         <span id="save-status"></span>
@@ -44,7 +42,7 @@
 
     <script src="/static/js/timer.js"></script>
     <script src="/static/js/autosave.js"></script>
-    {% endif %}
+    
 
     <p><a href="/enrollment/">Back to dashboard</a></p>
 </body>
