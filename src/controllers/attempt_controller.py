@@ -2,6 +2,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, session
 from repositories.repository_factory import RepositoryFactory
 from models.attempt import Attempt
+from controllers.grading_controller import auto_grade
 
 attempt_bp = Blueprint("attempts", __name__, url_prefix="/attempts")
 
@@ -65,8 +66,7 @@ def take(attempt_id):
     quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id)
 
     if attempt.status != "in_progress":
-        return render_template("student/quiz_take.html", attempt=attempt, quiz=quiz,
-                               locked=True)
+        return redirect("/grading/result/" + str(attempt.id))
 
     questions = attempt_repo.get_questions(attempt.id)
     options = {}
@@ -126,5 +126,7 @@ def submit(attempt_id):
     if attempt is None or attempt.student_id != session["user_id"]:
         return "Attempt not found", 404
 
-    attempt_repo.submit(attempt.id)
-    return redirect("/attempts/" + str(attempt.id))
+    if attempt.status == "in_progress":
+        attempt_repo.submit(attempt.id)
+        auto_grade(attempt.id)
+    return redirect("/grading/result/" + str(attempt.id))
