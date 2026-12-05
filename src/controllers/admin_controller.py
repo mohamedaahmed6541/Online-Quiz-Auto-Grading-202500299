@@ -1,102 +1,122 @@
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, render_template, request, session, redirect
 from mysql.connector import IntegrityError
 from repositories.repository_factory import RepositoryFactory
 
-admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+admin_bp = Blueprint(
+    "admin", __name__, url_prefix="/admin"
+)
 
 
-def is_admin():
-    return (
-        session.get("user_id") is not None
-        and session.get("role") == "admin"
+def render_dashboard(repo, error=None, success=None):
+    courses = repo.get_all()
+    instructors = repo.get_instructors()
+
+    instructor_names = {}
+
+    for instructor in instructors:
+        instructor_names[instructor.id] = instructor.name
+
+    return render_template(
+        "admin/dashboard.html",
+        courses=courses,
+        instructors=instructors,
+        instructor_names=instructor_names,
+        error=error,
+        success=success
     )
 
 
-def can_manage_course(course):
-    if session.get("user_id") is None:
-        return False
-
-    if session.get("role") == "admin":
-        return True
-
-    return (
-        session.get("role") == "instructor"
-        and session.get("user_id") == course.instructor_id
-    )
-
-
-@admin_bp.route("/courses", methods=["GET"])
-def get_courses():
-    if not is_admin():
-        return jsonify({"error": "Access denied"}), 403
+@admin_bp.route("/dashboard")
+def dashboard():
+    if session.get("role") != "admin":
+        return redirect("/login")
 
     repo = RepositoryFactory.get_repository("course")
+
+    return render_dashboard(repo)
+
+
+@admin_bp.route("/courses/create", methods=["POST"])
+def create_course():
+    if session.get("role") != "admin":
+        return redirect("/login")
+
+    repo = RepositoryFactory.get_repository("course")
+
+    title = request.form.get("title", "").strip()
+    code = request.form.get("code", "").strip().upper()
+    instructor_id = request.form.get("instructor_id", "")
+
+    if not title:
+        return render_dashboard(
+            repo,
+            error="Course title is required."
+        )
+
+    if not code:
+        return render_dashboard(
+            repo,
+            error="Course code is required."
+        )
+
+    if len(title) > 150:
+        return render_dashboard(
+            repo,
+            error="Course title is too long."
+        )
+
+    if len(code) > 20:
+        return render_dashboard(
+            repo,
+            error="Course code is too long."
+        )
+
+    try:
+        instructor_id = int(instructor_id)
+
+    except ValueError:
+        return render_dashboard(
+            repo,
+            error="Please select an instructor."
+        )
+
+    instructors = repo.get_instructors()
+
+    valid_instructor = False
+
+    for instructor in instructors:
+        if instructor.id == instructor_id:
+            valid_instructor = True
+            break
+
+    if not valid_instructor:
+        return render_dashboard(
+            repo,
+            error="Invalid instructor."
+        )
+
     courses = repo.get_all()
 
-    return jsonify([course.to_dict() for course in courses])
-
-
-@admin_bp.route("/courses", methods=["POST"])
-def create_course():
-    if not is_admin():
-        return jsonify({"error": "Access denied"}), 403
-
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        return jsonify({"error": "Invalid JSON"}), 400
-
-    title = data.get("title")
-    code = data.get("code")
-    instructor_id = data.get("instructor_id")
-
-    if (
-        not isinstance(title, str)
-        or not title.strip()
-        or len(title) > 150
-        or not isinstance(code, str)
-        or not code.strip()
-        or len(code) > 20
-        or type(instructor_id) is not int
-    ):
-        return jsonify({"error": "Invalid course data"}), 400
-
-    user_repo = RepositoryFactory.get_repository("user")
-    instructor = user_repo.get_by_id(instructor_id)
-
-    if not instructor or instructor.role != "instructor":
-        return jsonify({"error": "Invalid instructor"}), 400
-
-    repo = RepositoryFactory.get_repository("course")
+    for course in courses:
+        if course.code.upper() == code:
+            return render_dashboard(
+                repo,
+                error="Course code already exists."
+            )
 
     try:
-        course_id = repo.create(
-            title.strip(),
-            code.strip().upper(),
-            instructor_id
-        )
-    except IntegrityError:
-        return jsonify({"error": "Course already exists or invalid data"}), 409
+        repo.create(title, code, instructor_id)
 
-    return jsonify({
-        "message": "Course created successfully",
-        "course_id": course_id
-    }), 201
+    except IntegrityError as error:
+        if error.errno == 1062:
+            return render_dashboard(
+                repo,
+                error="Course code already exists."
+            )
+        raise
 
-
-@admin_bp.route("/courses/<int:course_id>", methods=["DELETE"])
-def delete_course(course_id):
-    if not is_admin():
-        return jsonify({"error": "Access denied"}), 403
-
-    repo = RepositoryFactory.get_repository("course")
-
-    try:
-        deleted = repo.delete(course_id)
-    except IntegrityError:
-        return jsonify({"error": "Course has related records"}), 409
-
-    if not deleted:
-        return jsonify({"error": "Course not found"}), 404
-
-    return jsonify({"message": "Course deleted successfully"})
+    return render_dashboard(
+        repo,
+        success="Course created successfully."
+    )

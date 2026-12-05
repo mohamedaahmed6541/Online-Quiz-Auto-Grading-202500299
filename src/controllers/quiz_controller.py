@@ -1,218 +1,264 @@
-from datetime import datetime
-from flask import Blueprint, request, jsonify, session
-from mysql.connector import IntegrityError
-
-from controllers.admin_controller import can_manage_course
+﻿from datetime import datetime
+from flask import Blueprint, render_template, request, session, redirect
 from repositories.repository_factory import RepositoryFactory
 
 quiz_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
 
-def can_manage_quiz(quiz):
+def render_dashboard(error=None, success=None):
     course_repo = RepositoryFactory.get_repository("course")
-    course = course_repo.get_by_id(quiz.course_id)
+    quiz_repo = RepositoryFactory.get_repository("quiz")
 
-    return course is not None and can_manage_course(course)
+    courses = [
+        c for c in course_repo.get_all()
+        if c.instructor_id == session["user_id"]
+    ]
 
+    quizzes = []
 
-@quiz_bp.route("/course/<int:course_id>", methods=["GET"])
-def get_quizzes(course_id):
-    if session.get("role") not in ("admin", "instructor"):
-        return jsonify({"error": "Access denied"}), 403
+    for course in courses:
+        quizzes.extend(quiz_repo.list_for_course(course.id))
 
-    course_repo = RepositoryFactory.get_repository("course")
-    course = course_repo.get_by_id(course_id)
-
-    if not course:
-        return jsonify({"error": "Course not found"}), 404
-
-    if not can_manage_course(course):
-        return jsonify({"error": "Access denied"}), 403
-
-    repo = RepositoryFactory.get_repository("quiz")
-    quizzes = repo.get_by_course(course_id)
-
-    return jsonify([quiz.to_dict() for quiz in quizzes])
-
-
-@quiz_bp.route("/", methods=["POST"])
-def create_quiz():
-    if session.get("role") not in ("admin", "instructor"):
-        return jsonify({"error": "Access denied"}), 403
-
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        return jsonify({"error": "Invalid JSON"}), 400
-
-    course_id = data.get("course_id")
-    title = data.get("title")
-    duration = data.get("duration_minutes")
-    max_attempts = data.get("max_attempts", 1)
-    shuffle = data.get("shuffle", True)
-    show_answers = data.get("show_answers", True)
-
-    if (
-        type(course_id) is not int
-        or not isinstance(title, str)
-        or not title.strip()
-        or len(title) > 150
-        or type(duration) is not int
-        or duration <= 0
-        or type(max_attempts) is not int
-        or max_attempts <= 0
-        or type(shuffle) is not bool
-        or type(show_answers) is not bool
-    ):
-        return jsonify({"error": "Invalid quiz data"}), 400
-
-    try:
-        start_time = datetime.fromisoformat(data["start_time"])
-        end_time = datetime.fromisoformat(data["end_time"])
-
-        if start_time.tzinfo or end_time.tzinfo:
-            raise ValueError
-
-    except (ValueError, TypeError, KeyError):
-        return jsonify({"error": "Invalid date format"}), 400
-
-    if end_time <= start_time:
-        return jsonify({
-            "error": "End time must be after start time"
-        }), 400
-
-    course_repo = RepositoryFactory.get_repository("course")
-    course = course_repo.get_by_id(course_id)
-
-    if not course:
-        return jsonify({"error": "Course not found"}), 404
-
-    if not can_manage_course(course):
-        return jsonify({"error": "Access denied"}), 403
-
-    repo = RepositoryFactory.get_repository("quiz")
-
-    quiz_id = repo.create(
-        course_id=course_id,
-        title=title,
-        duration_minutes=duration,
-        start_time=start_time,
-        end_time=end_time,
-        max_attempts=max_attempts,
-        shuffle=shuffle,
-        show_answers=show_answers
+    return render_template(
+        "instructor/dashboard.html",
+        courses=courses,
+        quizzes=quizzes,
+        error=error,
+        success=success
     )
 
-    return jsonify({
-        "message": "Quiz created successfully",
-        "quiz_id": quiz_id
-    }), 201
+
+def get_owned_quiz(quiz_id):
+    quiz_repo = RepositoryFactory.get_repository("quiz")
+    course_repo = RepositoryFactory.get_repository("course")
+
+    quiz = quiz_repo.get_by_id(quiz_id)
+
+    if not quiz:
+        return None
+
+    course = course_repo.get_by_id(quiz.course_id)
+
+    if not course or course.instructor_id != session["user_id"]:
+        return None
+
+    return quiz
 
 
-@quiz_bp.route("/<int:quiz_id>/questions", methods=["POST"])
-def add_question(quiz_id):
-    if session.get("role") not in ("admin", "instructor"):
-        return jsonify({"error": "Access denied"}), 403
-
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        return jsonify({"error": "Invalid JSON"}), 400
-
-    question_id = data.get("question_id")
-    position = data.get("position")
-
-    if (
-        type(question_id) is not int
-        or type(position) is not int
-        or position <= 0
-    ):
-        return jsonify({"error": "Invalid question data"}), 400
-
+def render_builder(quiz, error=None, success=None):
     quiz_repo = RepositoryFactory.get_repository("quiz")
     question_repo = RepositoryFactory.get_repository("question")
 
-    quiz = quiz_repo.get_by_id(quiz_id)
+    selected = quiz_repo.list_linked_questions(quiz.id)
+    selected_ids = [q.id for q in selected]
+
+    available = [
+        q for q in question_repo.get_by_course(quiz.course_id)
+        if q.id not in selected_ids
+    ]
+
+    return render_template(
+        "quizzes/builder.html",
+        quiz=quiz,
+        selected=selected,
+        available=available,
+        error=error,
+        success=success
+    )
+
+
+@quiz_bp.route("/dashboard")
+def dashboard():
+    if session.get("role") != "instructor":
+        return redirect("/login")
+
+    return render_dashboard()
+
+
+# FR7
+@quiz_bp.route("/create", methods=["POST"])
+def create_quiz():
+    if session.get("role") != "instructor":
+        return redirect("/login")
+
+    course_id = request.form.get("course_id", type=int)
+    title = request.form.get("title", "").strip()
+    duration = request.form.get("duration_minutes", type=int)
+    max_attempts = request.form.get("max_attempts", type=int)
+
+    course_repo = RepositoryFactory.get_repository("course")
+    course = course_repo.get_by_id(course_id)
+
+    if not course or course.instructor_id != session["user_id"]:
+        return render_dashboard(error="Invalid course.")
+
+    if not title or len(title) > 150:
+        return render_dashboard(error="Valid quiz title is required.")
+
+    if duration is None or duration <= 0:
+        return render_dashboard(
+            error="Duration must be greater than zero."
+        )
+
+    if max_attempts is None or max_attempts < 1:
+        return render_dashboard(
+            error="Maximum attempts must be at least one."
+        )
+
+    try:
+        start_time = datetime.strptime(
+            request.form.get("start_time", ""),
+            "%Y-%m-%dT%H:%M"
+        )
+
+        end_time = datetime.strptime(
+            request.form.get("end_time", ""),
+            "%Y-%m-%dT%H:%M"
+        )
+
+    except ValueError:
+        return render_dashboard(error="Invalid date or time.")
+
+    if end_time <= start_time:
+        return render_dashboard(
+            error="End time must be later than start time."
+        )
+
+    shuffle = request.form.get("shuffle") == "on"
+    show_answers = request.form.get("show_answers") == "on"
+
+    repo = RepositoryFactory.get_repository("quiz")
+
+    quiz_id = repo.create_draft(
+        course_id, title, duration, start_time, end_time,
+        max_attempts, shuffle, show_answers
+    )
+
+    return redirect(f"/quizzes/{quiz_id}/builder")
+
+
+@quiz_bp.route("/<int:quiz_id>/builder")
+def builder(quiz_id):
+    if session.get("role") != "instructor":
+        return redirect("/login")
+
+    quiz = get_owned_quiz(quiz_id)
+
+    if not quiz:
+        return redirect("/quizzes/dashboard")
+
+    return render_builder(quiz)
+
+
+# FR8
+@quiz_bp.route("/<int:quiz_id>/add", methods=["POST"])
+def add_question(quiz_id):
+    if session.get("role") != "instructor":
+        return redirect("/login")
+
+    quiz = get_owned_quiz(quiz_id)
+
+    if not quiz:
+        return redirect("/quizzes/dashboard")
+
+    if quiz.is_published:
+        return render_builder(
+            quiz, error="Published quizzes cannot be edited."
+        )
+
+    question_id = request.form.get("question_id", type=int)
+
+    question_repo = RepositoryFactory.get_repository("question")
+    quiz_repo = RepositoryFactory.get_repository("quiz")
+
     question = question_repo.get_by_id(question_id)
 
-    if not quiz or not question:
-        return jsonify({"error": "Quiz or question not found"}), 404
+    if not question or question.course_id != quiz.course_id:
+        return render_builder(
+            quiz, error="Question must belong to the quiz course."
+        )
 
-    if not can_manage_quiz(quiz):
-        return jsonify({"error": "Access denied"}), 403
+    selected = quiz_repo.list_linked_questions(quiz.id)
+
+    if question_id in [q.id for q in selected]:
+        return render_builder(
+            quiz, error="Question already added."
+        )
+
+    quiz_repo.add_bank_question(quiz.id, question_id)
+
+    return render_builder(
+        quiz, success="Question added successfully."
+    )
+
+
+# FR9
+@quiz_bp.route("/<int:quiz_id>/random", methods=["POST"])
+def add_random_questions(quiz_id):
+    if session.get("role") != "instructor":
+        return redirect("/login")
+
+    quiz = get_owned_quiz(quiz_id)
+
+    if not quiz:
+        return redirect("/quizzes/dashboard")
 
     if quiz.is_published:
-        return jsonify({"error": "Quiz is already published"}), 409
-
-    if quiz.course_id != question.course_id:
-        return jsonify({
-            "error": "Question belongs to a different course"
-        }), 400
-
-    try:
-        quiz_repo.add_question(
-            quiz_id,
-            question_id,
-            position
+        return render_builder(
+            quiz, error="Published quizzes cannot be edited."
         )
-    except IntegrityError:
-        return jsonify({"error": "Question already added"}), 409
 
-    return jsonify({
-        "message": "Question added successfully"
-    }), 201
+    count = request.form.get("count", type=int)
+    topic = request.form.get("topic", "").strip()
+
+    if count is None or count <= 0:
+        return render_builder(
+            quiz, error="Question count must be greater than zero."
+        )
+
+    repo = RepositoryFactory.get_repository("quiz")
+
+    questions = repo.random_bank_questions(
+        quiz.id, quiz.course_id, count, topic
+    )
+
+    if len(questions) < count:
+        return render_builder(
+            quiz, error="Not enough available questions."
+        )
+
+    for question in questions:
+        repo.add_bank_question(quiz.id, question.id)
+
+    return render_builder(
+        quiz,
+        success=f"{count} random questions added successfully."
+    )
 
 
+# FR10
 @quiz_bp.route("/<int:quiz_id>/publish", methods=["POST"])
 def publish_quiz(quiz_id):
-    if session.get("role") not in ("admin", "instructor"):
-        return jsonify({"error": "Access denied"}), 403
+    if session.get("role") != "instructor":
+        return redirect("/login")
 
-    repo = RepositoryFactory.get_repository("quiz")
-    quiz = repo.get_by_id(quiz_id)
-
-    if not quiz:
-        return jsonify({"error": "Quiz not found"}), 404
-
-    if not can_manage_quiz(quiz):
-        return jsonify({"error": "Access denied"}), 403
-
-    questions = repo.get_questions(quiz_id)
-
-    if not questions:
-        return jsonify({
-            "error": "Cannot publish an empty quiz"
-        }), 400
-
-    repo.publish(quiz_id)
-
-    return jsonify({
-        "message": "Quiz published successfully"
-    })
-
-
-@quiz_bp.route("/<int:quiz_id>", methods=["DELETE"])
-def delete_quiz(quiz_id):
-    if session.get("role") not in ("admin", "instructor"):
-        return jsonify({"error": "Access denied"}), 403
-
-    repo = RepositoryFactory.get_repository("quiz")
-    quiz = repo.get_by_id(quiz_id)
+    quiz = get_owned_quiz(quiz_id)
 
     if not quiz:
-        return jsonify({"error": "Quiz not found"}), 404
+        return redirect("/quizzes/dashboard")
 
-    if not can_manage_quiz(quiz):
-        return jsonify({"error": "Access denied"}), 403
+    repo = RepositoryFactory.get_repository("quiz")
 
-    if quiz.is_published:
-        return jsonify({"error": "Cannot delete published quiz"}), 409
+    if not repo.list_linked_questions(quiz.id):
+        return render_builder(
+            quiz, error="Cannot publish an empty quiz."
+        )
 
-    try:
-        repo.delete(quiz_id)
-    except IntegrityError:
-        return jsonify({"error": "Quiz has related records"}), 409
+    if not quiz.is_published:
+        repo.publish_draft(quiz.id)
 
-    return jsonify({
-        "message": "Quiz deleted successfully"
-    })
+    quiz.is_published = True
+
+    return render_builder(
+        quiz, success="Quiz published successfully."
+    )

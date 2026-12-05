@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Question Bank</title>
+</head>
+<body>
+    <h1>Question Bank - {{ course.title }}</h1>
+
+    <a href="/questions/">Back to Courses</a>
+    |
+    <a href="/logout">Logout</a>
+
+    <hr>
+
+    <h2>Add Question</h2>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    {% if success %}
+        <p style="color: green;">{{ success }}</p>
+    {% endif %}
+
+    <form method="POST" action="/questions/">
+
+        <input type="hidden" name="course_id" value="{{ course.id }}">
+
+        <label>Question Text:</label><br>
+        <textarea name="text" required></textarea>
+
+        <br><br>
+
+        <label>Question Type:</label>
+        <select name="type">
+            <option value="mcq">MCQ</option>
+            <option value="true_false">True / False</option>
+            <option value="multi_select">Multi-select</option>
+        </select>
+
+        <br><br>
+
+        <label>Difficulty:</label>
+        <select name="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+        </select>
+
+        <br><br>
+
+        <label>Topic:</label>
+        <input type="text" name="topic" maxlength="80">
+
+        <br><br>
+
+        <label>Points:</label>
+        <input type="number" name="points" value="1"
+               min="0.01" max="999.99" step="0.01" required>
+
+        <h3>MCQ and Multi-select Options</h3>
+
+        {% for number in range(1, 5) %}
+
+            <label>Option {{ number }}:</label>
+            <input type="text" name="option_text">
+
+            <label>
+                <input type="checkbox" name="correct_options"
+                       value="{{ number }}">
+                Correct
+            </label>
+
+            <br><br>
+
+        {% endfor %}
+
+        <h3>True / False Only</h3>
+
+        <label>Correct Answer:</label>
+        <select name="true_false_correct">
+            <option value="">Select Answer</option>
+            <option value="True">True</option>
+            <option value="False">False</option>
+        </select>
+
+        <br><br>
+
+        <label>Explanation:</label><br>
+        <textarea name="explanation"></textarea>
+
+        <br><br>
+
+        <button type="submit">Add Question</button>
+
+    </form>
+
+    <hr>
+
+    <h2>Existing Questions</h2>
+
+    {% for question in questions %}
+
+        <h3>{{ question.text }}</h3>
+
+        <p>
+            Type: {{ question.type }} |
+            Difficulty: {{ question.difficulty }} |
+            Points: {{ question.points }} |
+            Topic: {{ question.topic }}
+        </p>
+
+        <ul>
+            {% for option in options[question.id] %}
+                <li>
+                    {{ option.text }}
+                    {% if option.is_correct %}
+                        <span style="color: green;">(Correct)</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+
+        <p>Explanation: {{ question.explanation }}</p>
+
+        <hr>
+
+    {% else %}
+        <p>No questions added yet.</p>
+    {% endfor %}
+
+</body>
+</html>
