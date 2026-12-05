@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ quiz.title }}</title>
+</head>
+<body>
+    <h1>{{ quiz.title }}</h1>
+    <p>Attempt {{ attempt.attempt_number }} - started at {{ attempt.start_time }} - {{ quiz.duration_minutes }} minutes</p>
+
+    {% for q in questions %}
+    <div>
+        <h3>Question {{ loop.index }} ({{ q.points }} points)</h3>
+        <p>{{ q.text }}</p>
+        {% for opt in options[q.id] %}
+        <label>
+            {% if q.type == "multi_select" %}
+            <input type="checkbox" name="q{{ q.id }}" value="{{ opt.id }}">
+            {% else %}
+            <input type="radio" name="q{{ q.id }}" value="{{ opt.id }}">
+            {% endif %}
+            {{ opt.text }}
+        </label><br>
+        {% endfor %}
+    </div>
+    {% endfor %}
+
+    <p><a href="/enrollment/">Back to dashboard</a></p>
+</body>
+</html>
