@@ -34,5 +34,35 @@
     {% else %}
     <p>You are not enrolled in any course yet.</p>
     {% endif %}
+    
+    <h2>Available quizzes</h2>
+    {% if quizzes %}
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Quiz</th>
+            <th>Duration</th>
+            <th>Closes</th>
+            <th>Attempts</th>
+            <th>Action</th>
+        </tr>
+        {% for item in quizzes %}
+        <tr>
+            <td>{{ item.quiz.title }}</td>
+            <td>{{ item.quiz.duration_minutes }} min</td>
+            <td>{{ item.quiz.end_time }}</td>
+            <td>{{ item.used }} / {{ item.quiz.max_attempts }}</td>
+            <td>
+                {% if item.status %}
+                {{ item.status }}
+                {% else %}
+                <a href="/attempts/quiz/{{ item.quiz.id }}">Start</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No quizzes available.</p>
+    {% endif %}
 </body>
 </html>

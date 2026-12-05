@@ -10,6 +10,18 @@ class Attempt:
         self.score = score
         self.status = status
 
+    @staticmethod
+    def can_start(quiz, attempts_used, now):
+        if not quiz.is_published:
+            return "This quiz is not published"
+        if now < quiz.start_time:
+            return "Not open yet"
+        if now > quiz.end_time:
+            return "Closed"
+        if attempts_used >= quiz.max_attempts:
+            return "Attempt limit reached"
+        return None        
+
 
 class AttemptQuestionOrder:
     def __init__(self, attempt_id, question_id, position, option_order):
