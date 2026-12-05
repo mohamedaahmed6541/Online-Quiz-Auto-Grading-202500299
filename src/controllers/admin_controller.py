@@ -2,9 +2,11 @@ from flask import Blueprint, render_template, request, session, redirect
 from mysql.connector import IntegrityError
 from repositories.repository_factory import RepositoryFactory
 
+
 admin_bp = Blueprint(
     "admin", __name__, url_prefix="/admin"
 )
+
 
 def render_dashboard(repo, error=None, success=None):
     courses = repo.get_all()
@@ -24,6 +26,7 @@ def render_dashboard(repo, error=None, success=None):
         success=success
     )
 
+
 @admin_bp.route("/dashboard")
 def dashboard():
     if session.get("role") != "admin":
@@ -32,6 +35,7 @@ def dashboard():
     repo = RepositoryFactory.get_repository("course")
 
     return render_dashboard(repo)
+
 
 @admin_bp.route("/courses/create", methods=["POST"])
 def create_course():
@@ -70,6 +74,7 @@ def create_course():
 
     try:
         instructor_id = int(instructor_id)
+
     except ValueError:
         return render_dashboard(
             repo,
