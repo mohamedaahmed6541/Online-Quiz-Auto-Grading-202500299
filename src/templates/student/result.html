@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Result - {{ quiz.title }}</title>
+</head>
+<body>
+    <h1>{{ quiz.title }} - Result</h1>
+
+    <p>Attempt {{ attempt.attempt_number }}, submitted at {{ attempt.submit_time }}</p>
+
+    {% if attempt.status == "graded" %}
+    <h2>Your score: {{ attempt.score }} / {{ total }}</h2>
+    {% else %}
+    <p>Your attempt was submitted and is waiting to be graded.</p>
+    {% endif %}
+
+    <p><a href="/enrollment/">Back to dashboard</a></p>
+</body>
+</html>
