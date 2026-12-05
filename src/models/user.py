@@ -1,3 +1,6 @@
+from werkzeug.security import check_password_hash
+
+
 class User:
     def __init__(self, id, name, email, password_hash, role, created_at):
         self.id = id
@@ -6,6 +9,9 @@ class User:
         self.password_hash = password_hash
         self.role = role
         self.created_at = created_at
+
+    def authenticate(self, password):
+        return check_password_hash(self.password_hash, password)
 
 
 class Notification:
