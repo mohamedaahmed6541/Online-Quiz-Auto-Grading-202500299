@@ -7,7 +7,32 @@
 </head>
 <body>
     <h1>Welcome, {{ name }}</h1>
-    <p>Student Dashboard</p>
     <a href="/logout">Logout</a>
+
+    <h2>Enroll in a course</h2>
+
+    {% if error %}
+    <p style="color: red;">{{ error }}</p>
+    {% endif %}
+    {% if success %}
+    <p style="color: green;">{{ success }}</p>
+    {% endif %}
+
+    <form action="/enrollment/enroll" method="POST">
+        <label for="code">Course code</label>
+        <input type="text" id="code" name="code" placeholder="e.g. XYZ-123" required>
+        <button type="submit">Enroll</button>
+    </form>
+
+    <h2>My courses</h2>
+    {% if courses %}
+    <ul>
+        {% for c in courses %}
+        <li>{{ c.code }} - {{ c.title }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>You are not enrolled in any course yet.</p>
+    {% endif %}
 </body>
 </html>
