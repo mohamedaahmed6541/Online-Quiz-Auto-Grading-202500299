@@ -7,24 +7,44 @@
 </head>
 <body>
     <h1>{{ quiz.title }}</h1>
-    <p>Attempt {{ attempt.attempt_number }} - started at {{ attempt.start_time }} - {{ quiz.duration_minutes }} minutes</p>
 
-    {% for q in questions %}
-    <div>
-        <h3>Question {{ loop.index }} ({{ q.points }} points)</h3>
-        <p>{{ q.text }}</p>
-        {% for opt in options[q.id] %}
-        <label>
-            {% if q.type == "multi_select" %}
-            <input type="checkbox" name="q{{ q.id }}" value="{{ opt.id }}">
-            {% else %}
-            <input type="radio" name="q{{ q.id }}" value="{{ opt.id }}">
-            {% endif %}
-            {{ opt.text }}
-        </label><br>
-        {% endfor %}
+    {% if locked %}
+    <p>This attempt was submitted at {{ attempt.submit_time }}. It can no longer be changed.</p>
+    {% else %}
+    <div style="position: sticky; top: 0; background: white; padding: 8px; border-bottom: 1px solid #ccc;">
+        Time left: <strong id="timer" data-seconds="{{ seconds_left }}"></strong>
+        <span id="save-status"></span>
     </div>
-    {% endfor %}
+
+    <form id="quiz-form" data-attempt="{{ attempt.id }}"
+          action="/attempts/{{ attempt.id }}/submit" method="POST"
+          onsubmit="return confirm('Submit all answers and finish?');">
+
+        {% for q in questions %}
+        <div class="question" data-question="{{ q.id }}">
+            <h3>Question {{ loop.index }} ({{ q.points }} points)</h3>
+            <p>{{ q.text }}</p>
+            {% for opt in options[q.id] %}
+            <label>
+                {% if q.type == "multi_select" %}
+                <input type="checkbox" name="q{{ q.id }}" value="{{ opt.id }}"
+                       {% if opt.id in selected.get(q.id, []) %}checked{% endif %}>
+                {% else %}
+                <input type="radio" name="q{{ q.id }}" value="{{ opt.id }}"
+                       {% if opt.id in selected.get(q.id, []) %}checked{% endif %}>
+                {% endif %}
+                {{ opt.text }}
+            </label><br>
+            {% endfor %}
+        </div>
+        {% endfor %}
+
+        <button type="submit">Submit all &amp; Finish</button>
+    </form>
+
+    <script src="/static/js/timer.js"></script>
+    <script src="/static/js/autosave.js"></script>
+    {% endif %}
 
     <p><a href="/enrollment/">Back to dashboard</a></p>
 </body>

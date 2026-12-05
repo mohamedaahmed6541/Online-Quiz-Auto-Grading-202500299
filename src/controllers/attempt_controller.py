@@ -1,5 +1,5 @@
 from datetime import datetime
-from flask import Blueprint, render_template, redirect, session
+from flask import Blueprint, render_template, request, redirect, session
 from repositories.repository_factory import RepositoryFactory
 from models.attempt import Attempt
 
@@ -63,10 +63,68 @@ def take(attempt_id):
         return "Attempt not found", 404
 
     quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id)
+
+    if attempt.status != "in_progress":
+        return render_template("student/quiz_take.html", attempt=attempt, quiz=quiz,
+                               locked=True)
+
     questions = attempt_repo.get_questions(attempt.id)
     options = {}
     for q in questions:
         options[q.id] = attempt_repo.get_options(q.id)
 
+    selected = RepositoryFactory.get_repository("answer").get_selected_options(attempt.id)
+
+    remaining = attempt.get_deadline(quiz.duration_minutes) - datetime.now()
+    seconds_left = max(0, int(remaining.total_seconds()))
+
     return render_template("student/quiz_take.html", attempt=attempt, quiz=quiz,
-                           questions=questions, options=options)
+                           questions=questions, options=options, selected=selected,
+                           seconds_left=seconds_left, locked=False)
+
+
+@attempt_bp.route("/<int:attempt_id>/save", methods=["POST"])
+def auto_save(attempt_id):
+    if session.get("role") != "student":
+        return "Not logged in", 403
+
+    attempt_repo = RepositoryFactory.get_repository("attempt")
+    attempt = attempt_repo.get_by_id(attempt_id)
+    if attempt is None or attempt.student_id != session["user_id"]:
+        return "Attempt not found", 404
+    if attempt.status != "in_progress":
+        return "Attempt already submitted", 403
+
+    quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id)
+    if attempt.is_expired(quiz.duration_minutes, datetime.now()):
+        return "Time is up", 403
+
+    question_id = request.form.get("question_id", type=int)
+    if question_id is None or not attempt_repo.has_question(attempt.id, question_id):
+        return "Invalid question", 400
+
+    valid_ids = []
+    for option in attempt_repo.get_options(question_id):
+        valid_ids.append(option.id)
+
+    selected_ids = []
+    for value in request.form.getlist("option_ids"):
+        if value.isdigit() and int(value) in valid_ids:
+            selected_ids.append(int(value))
+
+    RepositoryFactory.get_repository("answer").upsert_answer(attempt.id, question_id, selected_ids)
+    return "Saved", 200
+
+
+@attempt_bp.route("/<int:attempt_id>/submit", methods=["POST"])
+def submit(attempt_id):
+    if session.get("role") != "student":
+        return redirect("/login")
+
+    attempt_repo = RepositoryFactory.get_repository("attempt")
+    attempt = attempt_repo.get_by_id(attempt_id)
+    if attempt is None or attempt.student_id != session["user_id"]:
+        return "Attempt not found", 404
+
+    attempt_repo.submit(attempt.id)
+    return redirect("/attempts/" + str(attempt.id))
