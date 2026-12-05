@@ -1,3 +1,4 @@
+from datetime import timedelta
 class Attempt:
     def __init__(self, id, quiz_id, student_id, attempt_number, start_time,
                  submit_time, score, status):
@@ -20,7 +21,13 @@ class Attempt:
             return "Closed"
         if attempts_used >= quiz.max_attempts:
             return "Attempt limit reached"
-        return None        
+        return None    
+    
+    def get_deadline(self, duration_minutes):
+        return self.start_time + timedelta(minutes=duration_minutes)
+
+    def is_expired(self, duration_minutes, now):
+        return now > self.get_deadline(duration_minutes)    
 
 
 class AttemptQuestionOrder:
