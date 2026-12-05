@@ -77,3 +77,19 @@ class AttemptRepository:
         cursor.execute("SELECT * FROM options WHERE question_id=%s ORDER BY id", (question_id,))
         rows = cursor.fetchall()
         return [Option(**row) for row in rows]
+    
+    def has_question(self, attempt_id, question_id):
+        cursor = self.db.cursor(dictionary=True, buffered=True)
+        cursor.execute(
+            "SELECT * FROM attempt_question_order WHERE attempt_id=%s AND question_id=%s",
+            (attempt_id, question_id)
+        )
+        return cursor.fetchone() is not None
+
+    def submit(self, attempt_id):
+        cursor = self.db.cursor()
+        cursor.execute(
+            "UPDATE attempts SET status='submitted', submit_time=NOW() "
+            "WHERE id=%s AND status='in_progress'",
+            (attempt_id,)
+        )
