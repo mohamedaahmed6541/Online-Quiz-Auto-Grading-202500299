@@ -2,6 +2,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, session
 from repositories.repository_factory import RepositoryFactory
 from models.attempt import Attempt, RegradeRequest
+from core.grading_strategies import get_grading_strategy
 
 grading_bp = Blueprint("grading", __name__, url_prefix="/grading")
 
@@ -23,10 +24,8 @@ def auto_grade(attempt_id):
             if option.is_correct:
                 correct_ids.append(option.id)
 
-        if types[answer.question_id] == "multi_select":
-            earned = answer.partial_credit(correct_ids, points[answer.question_id])
-        else:
-            earned = answer.auto_grade(correct_ids, points[answer.question_id])
+        strategy = get_grading_strategy(types[answer.question_id])
+        earned = strategy.grade(answer, correct_ids, points[answer.question_id])
         answer_repo.save_grade(answer.id, answer.is_correct, earned)
         score = score + earned
 

@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, session
-from werkzeug.security import generate_password_hash
+from core.password_hasher import PasswordHasher
 from repositories.repository_factory import RepositoryFactory
 
 auth_bp = Blueprint("auth", __name__)
@@ -32,7 +32,7 @@ def register():
     if error:
         return render_template("auth/register.html", error=error, name=name, email=email)
 
-    repo.create(name, email, generate_password_hash(password), role)
+    repo.create(name, email, PasswordHasher().hash_password(password), role)
     return render_template("auth/login.html", success="Account created. Please log in.")
 
 
