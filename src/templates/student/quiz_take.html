@@ -12,6 +12,7 @@
     <div style="position: sticky; top: 0; background: white; padding: 8px; border-bottom: 1px solid #ccc;">
         Time left: <strong id="timer" data-seconds="{{ seconds_left }}"></strong>
         <span id="save-status"></span>
+        <p style="color: red; margin: 4px 0 0 0;">Leaving this tab during the quiz is recorded.</p>
     </div>
 
     <form id="quiz-form" data-attempt="{{ attempt.id }}"
@@ -42,7 +43,8 @@
 
     <script src="/static/js/timer.js"></script>
     <script src="/static/js/autosave.js"></script>
-    
+    <script src="/static/js/tabswitch.js"></script>
+
 
     <p><a href="/enrollment/">Back to dashboard</a></p>
 </body>
