@@ -1,7 +1,7 @@
 from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, session
 from repositories.repository_factory import RepositoryFactory
-from models.attempt import Attempt
+from models.attempt import Attempt, AttemptQuestionOrder
 from controllers.grading_controller import auto_grade
 
 attempt_bp = Blueprint("attempts", __name__, url_prefix="/attempts")
@@ -49,7 +49,14 @@ def start(quiz_id):
                                error=error, open_attempt=None)
 
     attempt_id = attempt_repo.create(quiz.id, session["user_id"], used + 1)
-    attempt_repo.save_question_order(attempt_id, quiz.id)
+
+    question_ids = attempt_repo.get_quiz_question_ids(quiz.id)
+    option_ids = {}
+    for question_id in question_ids:
+        option_ids[question_id] = [option.id for option in attempt_repo.get_options(question_id)]
+
+    order = AttemptQuestionOrder.build(question_ids, option_ids, quiz.shuffle)
+    attempt_repo.save_question_order(attempt_id, order)
     return redirect("/attempts/" + str(attempt_id))
 
 
@@ -69,9 +76,10 @@ def take(attempt_id):
         return redirect("/grading/result/" + str(attempt.id))
 
     questions = attempt_repo.get_questions(attempt.id)
+    option_orders = attempt_repo.get_option_orders(attempt.id)
     options = {}
     for q in questions:
-        options[q.id] = attempt_repo.get_options(q.id)
+        options[q.id] = AttemptQuestionOrder.sort_options(attempt_repo.get_options(q.id), option_orders.get(q.id))
 
     selected = RepositoryFactory.get_repository("answer").get_selected_options(attempt.id)
 
@@ -130,3 +138,26 @@ def submit(attempt_id):
         attempt_repo.submit(attempt.id)
         auto_grade(attempt.id)
     return redirect("/grading/result/" + str(attempt.id))
+
+
+
+@attempt_bp.route("/<int:attempt_id>/tab", methods=["POST"])
+def log_tab(attempt_id):
+    if session.get("role") != "student":
+        return "Not logged in", 403
+
+    attempt_repo = RepositoryFactory.get_repository("attempt")
+    attempt = attempt_repo.get_by_id(attempt_id)
+    if attempt is None or attempt.student_id != session["user_id"]:
+        return "Attempt not found", 404
+    if attempt.status != "in_progress":
+        return "Attempt already submitted", 403
+
+    event = request.form.get("event", "")
+    if event == "left":
+        attempt_repo.log_tab_left(attempt.id)
+    elif event == "returned":
+        attempt_repo.log_tab_returned(attempt.id)
+    else:
+        return "Invalid event", 400
+    return "Logged", 200
