@@ -4,10 +4,14 @@ import os
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 
-from app import app
+from app import create_app
 
 
 @pytest.fixture
-def client():
-    app.config['TESTING'] = True
+def app():
+    return create_app("testing")
+
+
+@pytest.fixture
+def client(app):
     return app.test_client()
