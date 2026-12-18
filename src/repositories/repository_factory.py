@@ -5,6 +5,7 @@ from repositories.question_repository import QuestionRepository
 from repositories.quiz_repository import QuizRepository
 from repositories.attempt_repository import AttemptRepository
 from repositories.answer_repository import AnswerRepository
+from repositories.regrade_repository import RegradeRepository
 
 
 class RepositoryFactory:
@@ -24,5 +25,7 @@ class RepositoryFactory:
             return AttemptRepository()
         elif entity_type == "answer":
             return AnswerRepository()
+        elif entity_type == "regrade":
+            return RegradeRepository()
         else:
             raise ValueError("Unknown repository type")
