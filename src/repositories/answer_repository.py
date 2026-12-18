@@ -50,3 +50,11 @@ class AnswerRepository:
             "UPDATE answers SET is_correct=%s, points_earned=%s WHERE id=%s",
             (is_correct, points_earned, answer_id)
         )
+        
+    
+    def update_points(self, answer_id, points_earned, is_correct):
+        cursor = self.db.cursor()
+        cursor.execute(
+            "UPDATE answers SET points_earned=%s, is_correct=%s WHERE id=%s",
+            (points_earned, is_correct, answer_id)
+        )

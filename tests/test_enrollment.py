@@ -56,3 +56,21 @@ def test_enroll_twice(mock_factory, client):
 def test_enroll_requires_login(client):
     response = client.post("/enrollment/enroll", data={"code": "XYZ-123"})
     assert response.status_code == 302
+    
+
+
+@patch("controllers.enrollment_controller.RepositoryFactory")
+def test_dashboard_shows_attempt_history_with_feedback_link(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_courses_for_student.return_value = []
+    mock_repo.get_available_quizzes.return_value = []
+    mock_repo.get_history.return_value = [
+        {"id": 10, "attempt_number": 1, "status": "graded", "score": 8, "submit_time": None, "quiz_title": "Week 1 Quiz"}
+    ]
+    mock_factory.get_repository.return_value = mock_repo
+    login_as_student(client)
+
+    response = client.get("/enrollment/")
+
+    assert b"Week 1 Quiz" in response.data
+    assert b"/grading/result/10" in response.data
