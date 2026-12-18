@@ -26,6 +26,9 @@ class Attempt:
     
     def get_deadline(self, duration_minutes):
         return self.start_time + timedelta(minutes=duration_minutes)
+    @staticmethod
+    def can_show_feedback(quiz, now):
+        return bool(quiz.show_answers) and now > quiz.end_time
 
     def is_expired(self, duration_minutes, now):
         return now > self.get_deadline(duration_minutes)    
@@ -119,6 +122,15 @@ class RegradeRequest:
         self.status = status
         self.instructor_response = instructor_response
         self.resolved_at = resolved_at
+        
+        
+    @staticmethod
+    def check_new_points(new_points, max_points):
+        if new_points is None:
+            return "Please enter the new points"
+        if new_points < 0 or new_points > max_points:
+            return "Points must be between 0 and " + str(max_points)
+        return None
 
 
 class AuditLog:
