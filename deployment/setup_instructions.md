@@ -95,3 +95,19 @@ Build only the application image (what CI does):
 ```
 docker build -t quiz-app .
 ```
+
+## Run the integration tests (test database)
+
+The integration tests use a separate database, `quiz_test_db`, so they never change your real data. Create it once:
+
+```powershell
+(Get-Content deployment\schema.sql -Raw) -replace 'quiz_db', 'quiz_test_db' | mysql -u root -p
+```
+
+Then run all tests with coverage (DB_PASSWORD must be set in the same window):
+
+```powershell
+python -m pytest -v --cov=src/controllers --cov=src/repositories --cov-report=term-missing
+```
+
+If `quiz_test_db` does not exist, the integration tests are skipped and only the unit tests run. In GitHub Actions a MySQL container creates `quiz_test_db` automatically and the build fails if coverage is below 80%.
