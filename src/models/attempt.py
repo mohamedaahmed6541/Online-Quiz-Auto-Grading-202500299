@@ -86,6 +86,20 @@ class Answer:
             self.points_earned = question_points
         else:
             self.points_earned = 0
+        return self.points_earned
+    
+    def partial_credit(self, correct_option_ids, question_points):
+        right = 0
+        wrong = 0
+        for option_id in self.selected_option_ids or []:
+            if option_id in correct_option_ids:
+                right = right + 1
+            else:
+                wrong = wrong + 1
+
+        hits = max(0, right - wrong)
+        self.points_earned = round(question_points * hits / len(correct_option_ids), 2)
+        self.is_correct = hits == len(correct_option_ids)
         return self.points_earned    
         
 
