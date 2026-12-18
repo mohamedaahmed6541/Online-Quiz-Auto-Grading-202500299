@@ -65,6 +65,7 @@ def test_singleton_reads_db_settings_from_environment(mock_connect, monkeypatch)
     monkeypatch.setenv("DB_PORT", "3307")
     monkeypatch.setenv("DB_NAME", "quiz_test_db")
     DatabaseConnection._instance = None
+    DatabaseConnection.settings = None
 
     DatabaseConnection()
 
@@ -72,4 +73,29 @@ def test_singleton_reads_db_settings_from_environment(mock_connect, monkeypatch)
     assert settings["host"] == "db-server"
     assert settings["port"] == 3307
     assert settings["database"] == "quiz_test_db"
+    DatabaseConnection._instance = None
+
+
+def test_create_app_uses_testing_config():
+    from app import create_app
+    app = create_app("testing")
+    assert app.config["TESTING"] is True
+    assert app.config["DB_NAME"] == "quiz_test_db"
+
+
+def test_create_app_development_and_production_configs():
+    from app import create_app
+    assert create_app("development").config["DEBUG"] is True
+    assert create_app("production").config["DEBUG"] is False
+
+
+@patch("core.db_singleton.mysql.connector.connect")
+def test_create_app_passes_database_settings_to_singleton(mock_connect):
+    from app import create_app
+    DatabaseConnection._instance = None
+
+    create_app("testing")
+    DatabaseConnection()
+
+    assert mock_connect.call_args.kwargs["database"] == "quiz_test_db"
     DatabaseConnection._instance = None
