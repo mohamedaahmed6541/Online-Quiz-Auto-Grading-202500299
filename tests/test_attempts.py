@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
-from models.attempt import Attempt
+from models.attempt import Attempt, AttemptQuestionOrder
 from models.quiz import Quiz
 
 
@@ -39,6 +39,8 @@ def test_start_creates_attempt(mock_factory, client):
     mock_repo.get_in_progress.return_value = None
     mock_repo.count_attempts.return_value = 0
     mock_repo.create.return_value = 10
+    mock_repo.get_quiz_question_ids.return_value = [5, 6]
+    mock_repo.get_options.return_value = [MagicMock(id=1), MagicMock(id=2)]
     mock_factory.get_repository.return_value = mock_repo
     login_as_student(client)
 
@@ -46,7 +48,9 @@ def test_start_creates_attempt(mock_factory, client):
 
     assert response.headers["Location"] == "/attempts/10"
     mock_repo.create.assert_called_once_with(1, 3, 1)
-    mock_repo.save_question_order.assert_called_once_with(10, 1)
+    attempt_id, order = mock_repo.save_question_order.call_args.args
+    assert attempt_id == 10
+    assert sorted(row[0] for row in order) == [5, 6]
 
 
 @patch("controllers.attempt_controller.RepositoryFactory")
@@ -120,3 +124,49 @@ def test_submit_locks_attempt(mock_factory, client):
     assert response.headers["Location"] == "/grading/result/10"
     mock_repo.submit.assert_called_once_with(10)
     mock_grade.assert_called_once_with(10)
+    
+
+
+def test_question_order_without_shuffle_keeps_quiz_order():
+    order = AttemptQuestionOrder.build([5, 6, 7], {5: [1, 2], 6: [3, 4], 7: [5, 6]}, False)
+    assert order == [(5, 1, [1, 2]), (6, 2, [3, 4]), (7, 3, [5, 6])]
+
+
+def test_question_order_with_shuffle_keeps_same_questions_and_options():
+    order = AttemptQuestionOrder.build([5, 6, 7], {5: [1, 2], 6: [3, 4], 7: [5, 6]}, True)
+    assert sorted(row[0] for row in order) == [5, 6, 7]
+    assert [row[1] for row in order] == [1, 2, 3]
+    for question_id, position, options in order:
+        assert sorted(options) == sorted({5: [1, 2], 6: [3, 4], 7: [5, 6]}[question_id])
+
+
+def test_sort_options_follows_saved_order():
+    options = [MagicMock(id=1), MagicMock(id=2), MagicMock(id=3)]
+    sorted_options = AttemptQuestionOrder.sort_options(options, [3, 1, 2])
+    assert [option.id for option in sorted_options] == [3, 1, 2]
+
+
+@patch("controllers.attempt_controller.RepositoryFactory")
+def test_tab_switch_left_and_returned_are_logged(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = make_attempt()
+    mock_factory.get_repository.return_value = mock_repo
+    login_as_student(client)
+
+    assert client.post("/attempts/10/tab", data={"event": "left"}).status_code == 200
+    assert client.post("/attempts/10/tab", data={"event": "returned"}).status_code == 200
+    mock_repo.log_tab_left.assert_called_once_with(10)
+    mock_repo.log_tab_returned.assert_called_once_with(10)
+
+
+@patch("controllers.attempt_controller.RepositoryFactory")
+def test_tab_switch_not_logged_for_submitted_attempt(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = make_attempt(status="graded")
+    mock_factory.get_repository.return_value = mock_repo
+    login_as_student(client)
+
+    response = client.post("/attempts/10/tab", data={"event": "left"})
+
+    assert response.status_code == 403
+    mock_repo.log_tab_left.assert_not_called()
