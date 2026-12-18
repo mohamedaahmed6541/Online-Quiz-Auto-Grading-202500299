@@ -1,44 +1,34 @@
-from core.db_singleton import DatabaseConnection
+from repositories.base_repository import BaseRepository
 from models.attempt import RegradeRequest
 
 
-class RegradeRepository:
-    def __init__(self):
-        self.db = DatabaseConnection().get_connection()
-
+class RegradeRepository(BaseRepository):
     def create(self, answer_id, reason):
-        cursor = self.db.cursor()
-        cursor.execute(
+        return self.execute(
             "INSERT INTO regrade_requests (answer_id, reason, status) VALUES (%s, %s, 'pending')",
             (answer_id, reason)
         )
-        return cursor.lastrowid
 
     def has_pending(self, answer_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        cursor.execute(
+        return self.fetch_one(
             "SELECT id FROM regrade_requests WHERE answer_id=%s AND status='pending'",
             (answer_id,)
-        )
-        return cursor.fetchone() is not None
+        ) is not None
 
     def get_for_attempt(self, attempt_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        cursor.execute(
+        rows = self.fetch_all(
             "SELECT regrade_requests.* FROM regrade_requests "
             "JOIN answers ON answers.id = regrade_requests.answer_id "
             "WHERE answers.attempt_id=%s ORDER BY regrade_requests.id",
             (attempt_id,)
         )
-        rows = cursor.fetchall()
         requests = {}
         for row in rows:
             requests[row["answer_id"]] = RegradeRequest(**row)
         return requests
 
     def get_pending_for_instructor(self, instructor_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        cursor.execute(
+        return self.fetch_all(
             "SELECT regrade_requests.id, regrade_requests.reason, "
             "answers.points_earned, questions.text AS question_text, questions.points AS max_points, "
             "users.name AS student_name, quizzes.title AS quiz_title "
@@ -53,11 +43,9 @@ class RegradeRepository:
             "ORDER BY regrade_requests.id",
             (instructor_id,)
         )
-        return cursor.fetchall()
 
     def get_details(self, request_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        cursor.execute(
+        return self.fetch_one(
             "SELECT regrade_requests.id, regrade_requests.status, regrade_requests.answer_id, "
             "answers.attempt_id, answers.points_earned, questions.points AS max_points, "
             "courses.instructor_id "
@@ -70,19 +58,16 @@ class RegradeRepository:
             "WHERE regrade_requests.id=%s",
             (request_id,)
         )
-        return cursor.fetchone()
 
     def resolve(self, request_id, status, instructor_response):
-        cursor = self.db.cursor()
-        cursor.execute(
+        self.execute(
             "UPDATE regrade_requests SET status=%s, instructor_response=%s, resolved_at=NOW() "
             "WHERE id=%s AND status='pending'",
             (status, instructor_response, request_id)
         )
 
     def add_audit_log(self, answer_id, changed_by, old_points, new_points):
-        cursor = self.db.cursor()
-        cursor.execute(
+        self.execute(
             "INSERT INTO audit_log (answer_id, changed_by, old_points, new_points) "
             "VALUES (%s, %s, %s, %s)",
             (answer_id, changed_by, old_points, new_points)

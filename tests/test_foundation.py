@@ -13,7 +13,7 @@ def test_user_creation():
     assert u.role == "student"
 
 
-@patch("repositories.user_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_factory_returns_user_repo(mock_db):
     repo = RepositoryFactory.get_repository("user")
     assert isinstance(repo, UserRepository)
@@ -34,7 +34,7 @@ def test_singleton_instance(mock_connect):
     assert db1 is db2
 
 
-@patch("repositories.user_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_get_by_id_user(mock_db):
     fake_conn = MagicMock()
     fake_cursor = MagicMock()
