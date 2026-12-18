@@ -1,4 +1,5 @@
 from datetime import timedelta
+import random
 class Attempt:
     def __init__(self, id, quiz_id, student_id, attempt_number, start_time,
                  submit_time, score, status):
@@ -36,6 +37,35 @@ class AttemptQuestionOrder:
         self.question_id = question_id
         self.position = position
         self.option_order = option_order
+
+    @staticmethod
+    def build(question_ids, option_ids, shuffle):
+        question_ids = list(question_ids)
+        if shuffle:
+            random.shuffle(question_ids)
+
+        order = []
+        position = 1
+        for question_id in question_ids:
+            options = list(option_ids[question_id])
+            if shuffle:
+                random.shuffle(options)
+            order.append((question_id, position, options))
+            position = position + 1
+        return order
+
+    @staticmethod
+    def sort_options(options, option_order):
+        if not option_order:
+            return options
+        by_id = {}
+        for option in options:
+            by_id[option.id] = option
+        sorted_options = []
+        for option_id in option_order:
+            if option_id in by_id:
+                sorted_options.append(by_id[option_id])
+        return sorted_options
 
 
 class Answer:
