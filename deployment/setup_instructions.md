@@ -16,12 +16,12 @@
 
 2. Create the database and tables (runs `deployment/schema.sql`):
    ```
-   mysql -u root -p -e "source deployment/schema.sql"
+   Get-Content deployment\schema.sql -Raw | mysql -u root -p
    ```
 
 3. Add the sample data (runs `deployment/seed.sql`):
    ```
-   mysql -u root -p -e "source deployment/seed.sql"
+   Get-Content deployment\seed.sql -Raw | mysql -u root -p
    ```
 
 4. Set your MySQL password for this terminal window (see `deployment/.env.example`):
@@ -53,7 +53,24 @@ Sample course code: `XYZ-123`
 ## Reset the database
 
 ```
-mysql -u root -p -e "DROP DATABASE quiz_db;"
-mysql -u root -p -e "source deployment/schema.sql"
-mysql -u root -p -e "source deployment/seed.sql"
+mysql -u root -p -e "DROP DATABASE IF EXISTS quiz_db;"
+Get-Content deployment\schema.sql -Raw | mysql -u root -p
+Get-Content deployment\seed.sql -Raw | mysql -u root -p
+```
+
+## Database settings
+
+The app reads its database settings from environment variables (see `deployment/.env.example`):
+
+| Variable | Default |
+|---|---|
+| `DB_HOST` | localhost |
+| `DB_PORT` | 3306 |
+| `DB_USER` | root |
+| `DB_PASSWORD` | (empty) |
+| `DB_NAME` | quiz_db |
+
+Locally you only need `$env:DB_PASSWORD="your_mysql_password"`. To keep it for every new terminal:
+```
+[Environment]::SetEnvironmentVariable("DB_PASSWORD", "your_mysql_password", "User")
 ```
