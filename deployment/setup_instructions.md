@@ -74,3 +74,24 @@ Locally you only need `$env:DB_PASSWORD="your_mysql_password"`. To keep it for e
 ```
 [Environment]::SetEnvironmentVariable("DB_PASSWORD", "your_mysql_password", "User")
 ```
+
+
+## Run with Docker
+
+Requires Docker Desktop. From the project root:
+
+```
+docker compose up --build
+```
+
+Open http://127.0.0.1:5000 (same sample accounts as above). The first start creates the database from `schema.sql` and `seed.sql`.
+
+Stop with Ctrl+C. To delete the Docker database and start fresh:
+```
+docker compose down -v
+```
+
+Build only the application image (what CI does):
+```
+docker build -t quiz-app .
+```
