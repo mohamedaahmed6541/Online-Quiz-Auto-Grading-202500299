@@ -55,7 +55,7 @@ def test_get_by_id_user(mock_db):
 def test_home_route(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Online Quiz" in response.data
+    assert b"This text does not exist" in response.data
     
 
 
