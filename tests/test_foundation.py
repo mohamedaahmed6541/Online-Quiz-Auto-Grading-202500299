@@ -56,3 +56,20 @@ def test_home_route(client):
     response = client.get("/")
     assert response.status_code == 200
     assert b"Online Quiz" in response.data
+    
+
+
+@patch("core.db_singleton.mysql.connector.connect")
+def test_singleton_reads_db_settings_from_environment(mock_connect, monkeypatch):
+    monkeypatch.setenv("DB_HOST", "db-server")
+    monkeypatch.setenv("DB_PORT", "3307")
+    monkeypatch.setenv("DB_NAME", "quiz_test_db")
+    DatabaseConnection._instance = None
+
+    DatabaseConnection()
+
+    settings = mock_connect.call_args.kwargs
+    assert settings["host"] == "db-server"
+    assert settings["port"] == 3307
+    assert settings["database"] == "quiz_test_db"
+    DatabaseConnection._instance = None
