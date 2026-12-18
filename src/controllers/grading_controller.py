@@ -9,8 +9,10 @@ def auto_grade(attempt_id):
     answer_repo = RepositoryFactory.get_repository("answer")
 
     points = {}
+    types = {}
     for question in attempt_repo.get_questions(attempt_id):
         points[question.id] = question.points
+        types[question.id] = question.type
 
     score = 0
     for answer in answer_repo.get_answers(attempt_id):
@@ -19,7 +21,10 @@ def auto_grade(attempt_id):
             if option.is_correct:
                 correct_ids.append(option.id)
 
-        earned = answer.auto_grade(correct_ids, points[answer.question_id])
+            if types[answer.question_id] == "multi_select":
+                earned = answer.partial_credit(correct_ids, points[answer.question_id])
+            else:
+                earned = answer.auto_grade(correct_ids, points[answer.question_id])
         answer_repo.save_grade(answer.id, answer.is_correct, earned)
         score = score + earned
 
