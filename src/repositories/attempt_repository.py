@@ -149,3 +149,25 @@ class AttemptRepository:
         )
         rows = cursor.fetchall()
         return [TabSwitchEvent(**row) for row in rows]
+    
+    
+    def recalculate_score(self, attempt_id):
+        cursor = self.db.cursor()
+        cursor.execute(
+            "UPDATE attempts SET score = "
+            "(SELECT COALESCE(SUM(points_earned), 0) FROM answers WHERE attempt_id=%s) "
+            "WHERE id=%s",
+            (attempt_id, attempt_id)
+        )
+        
+    
+    def get_history(self, student_id):
+        cursor = self.db.cursor(dictionary=True, buffered=True)
+        cursor.execute(
+            "SELECT attempts.id, attempts.attempt_number, attempts.status, attempts.score, "
+            "attempts.submit_time, quizzes.title AS quiz_title "
+            "FROM attempts JOIN quizzes ON quizzes.id = attempts.quiz_id "
+            "WHERE attempts.student_id=%s ORDER BY attempts.id DESC",
+            (student_id,)
+        )
+        return cursor.fetchall()
