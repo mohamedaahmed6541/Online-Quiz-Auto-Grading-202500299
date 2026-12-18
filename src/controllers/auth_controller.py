@@ -49,7 +49,10 @@ def login():
 
     if user is None or not user.authenticate(password):
         return render_template("auth/login.html", error="Invalid email or password", email=email)
-
+    
+    if not user.is_active:
+        return render_template("auth/login.html", error="This account is suspended. Please contact the admin.", email=email)
+    
     session["user_id"] = user.id
     session["name"] = user.name
     session["role"] = user.role
