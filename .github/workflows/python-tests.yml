@@ -10,6 +10,25 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptestpass"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: testpass
+      TEST_DB_NAME: quiz_test_db
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,9 +43,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Tests
+      - name: Create test database
         run: |
-          pytest -v
+          sed 's/quiz_db/quiz_test_db/g' deployment/schema.sql | mysql -h 127.0.0.1 -u root -ptestpass
+
+      - name: Run tests with coverage
+        run: |
+          pytest -v --cov=src/controllers --cov=src/repositories --cov-report=term-missing --cov-fail-under=80
 
   docker:
     runs-on: ubuntu-latest
