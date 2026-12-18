@@ -105,10 +105,13 @@ def test_auto_save_rejected_after_deadline(mock_factory, client):
     mock_factory.get_repository.return_value = mock_repo
     login_as_student(client)
 
-    response = client.post("/attempts/10/save", data={"question_id": "5", "option_ids": ["2"]})
+    with patch("controllers.attempt_controller.auto_grade") as mock_grade:
+        response = client.post("/attempts/10/save", data={"question_id": "5", "option_ids": ["2"]})
 
     assert response.status_code == 403
     mock_repo.upsert_answer.assert_not_called()
+    mock_repo.submit.assert_called_once_with(10)
+    mock_grade.assert_called_once_with(10)
 
 
 @patch("controllers.attempt_controller.RepositoryFactory")
@@ -170,3 +173,38 @@ def test_tab_switch_not_logged_for_submitted_attempt(mock_factory, client):
 
     assert response.status_code == 403
     mock_repo.log_tab_left.assert_not_called()
+    
+
+
+@patch("controllers.attempt_controller.RepositoryFactory")
+def test_opening_expired_attempt_submits_it_automatically(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.side_effect = [make_attempt(minutes_ago=31), make_quiz()]
+    mock_factory.get_repository.return_value = mock_repo
+    login_as_student(client)
+
+    with patch("controllers.attempt_controller.auto_grade") as mock_grade:
+        response = client.get("/attempts/10")
+
+    assert response.headers["Location"] == "/grading/result/10"
+    mock_repo.submit.assert_called_once_with(10)
+    mock_grade.assert_called_once_with(10)
+
+
+@patch("controllers.attempt_controller.RepositoryFactory")
+def test_start_page_closes_expired_open_attempt(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = make_quiz()
+    mock_repo.is_enrolled.return_value = True
+    mock_repo.get_in_progress.return_value = make_attempt(minutes_ago=31)
+    mock_repo.count_attempts.return_value = 1
+    mock_factory.get_repository.return_value = mock_repo
+    login_as_student(client)
+
+    with patch("controllers.attempt_controller.auto_grade") as mock_grade:
+        response = client.get("/attempts/quiz/1")
+
+    assert response.status_code == 200
+    assert b"Continue attempt" not in response.data
+    mock_repo.submit.assert_called_once_with(10)
+    mock_grade.assert_called_once_with(10)

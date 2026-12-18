@@ -7,11 +7,8 @@ function showTime() {
     timer.textContent = minutes + ":" + String(seconds).padStart(2, "0");
 
     if (secondsLeft <= 0) {
-        timer.textContent = "Time is up - please submit";
-        const inputs = document.querySelectorAll("#quiz-form input");
-        for (const input of inputs) {
-            input.disabled = true;
-        }
+        timer.textContent = "Time is up - submitting...";
+        document.getElementById("quiz-form").submit();
         return;
     }
 

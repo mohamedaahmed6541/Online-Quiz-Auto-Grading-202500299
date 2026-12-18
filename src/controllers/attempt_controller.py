@@ -7,6 +7,11 @@ from controllers.grading_controller import auto_grade
 attempt_bp = Blueprint("attempts", __name__, url_prefix="/attempts")
 
 
+def submit_and_grade(attempt_repo, attempt):
+    attempt_repo.submit(attempt.id)
+    auto_grade(attempt.id)
+
+
 @attempt_bp.route("/quiz/<int:quiz_id>")
 def start_page(quiz_id):
     if session.get("role") != "student":
@@ -18,9 +23,13 @@ def start_page(quiz_id):
         return "Quiz not found", 404
 
     attempt_repo = RepositoryFactory.get_repository("attempt")
+    open_attempt = attempt_repo.get_in_progress(quiz.id, session["user_id"])
+    if open_attempt and open_attempt.is_expired(quiz.duration_minutes, datetime.now()):
+        submit_and_grade(attempt_repo, open_attempt)
+        open_attempt = None
+
     used = attempt_repo.count_attempts(quiz.id, session["user_id"])
     error = Attempt.can_start(quiz, used, datetime.now())
-    open_attempt = attempt_repo.get_in_progress(quiz.id, session["user_id"])
 
     return render_template("student/quiz_start.html", quiz=quiz, used=used,
                            error=error, open_attempt=open_attempt)
@@ -40,7 +49,10 @@ def start(quiz_id):
 
     open_attempt = attempt_repo.get_in_progress(quiz.id, session["user_id"])
     if open_attempt:
-        return redirect("/attempts/" + str(open_attempt.id))
+        if open_attempt.is_expired(quiz.duration_minutes, datetime.now()):
+            submit_and_grade(attempt_repo, open_attempt)
+        else:
+            return redirect("/attempts/" + str(open_attempt.id))
 
     used = attempt_repo.count_attempts(quiz.id, session["user_id"])
     error = Attempt.can_start(quiz, used, datetime.now())
@@ -75,6 +87,10 @@ def take(attempt_id):
     if attempt.status != "in_progress":
         return redirect("/grading/result/" + str(attempt.id))
 
+    if attempt.is_expired(quiz.duration_minutes, datetime.now()):
+        submit_and_grade(attempt_repo, attempt)
+        return redirect("/grading/result/" + str(attempt.id))
+
     questions = attempt_repo.get_questions(attempt.id)
     option_orders = attempt_repo.get_option_orders(attempt.id)
     options = {}
@@ -88,7 +104,7 @@ def take(attempt_id):
 
     return render_template("student/quiz_take.html", attempt=attempt, quiz=quiz,
                            questions=questions, options=options, selected=selected,
-                           seconds_left=seconds_left, locked=False)
+                           seconds_left=seconds_left)
 
 
 @attempt_bp.route("/<int:attempt_id>/save", methods=["POST"])
@@ -105,6 +121,7 @@ def auto_save(attempt_id):
 
     quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id)
     if attempt.is_expired(quiz.duration_minutes, datetime.now()):
+        submit_and_grade(attempt_repo, attempt)
         return "Time is up", 403
 
     question_id = request.form.get("question_id", type=int)
@@ -135,10 +152,8 @@ def submit(attempt_id):
         return "Attempt not found", 404
 
     if attempt.status == "in_progress":
-        attempt_repo.submit(attempt.id)
-        auto_grade(attempt.id)
+        submit_and_grade(attempt_repo, attempt)
     return redirect("/grading/result/" + str(attempt.id))
-
 
 
 @attempt_bp.route("/<int:attempt_id>/tab", methods=["POST"])
