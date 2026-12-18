@@ -2,13 +2,14 @@ from werkzeug.security import check_password_hash
 
 
 class User:
-    def __init__(self, id, name, email, password_hash, role, created_at):
+    def __init__(self, id, name, email, password_hash, role, created_at, is_active=True):
         self.id = id
         self.name = name
         self.email = email
         self.password_hash = password_hash
         self.role = role
         self.created_at = created_at
+        self.is_active = is_active
 
     def authenticate(self, password):
         return check_password_hash(self.password_hash, password)
