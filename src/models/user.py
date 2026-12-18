@@ -1,4 +1,4 @@
-from werkzeug.security import check_password_hash
+from core.password_hasher import PasswordHasher
 
 
 class User:
@@ -12,7 +12,7 @@ class User:
         self.is_active = is_active
 
     def authenticate(self, password):
-        return check_password_hash(self.password_hash, password)
+        return PasswordHasher().check_password(self.password_hash, password)
 
 
 class Notification:
