@@ -46,3 +46,17 @@ def test_register_duplicate_email(mock_factory, client):
 
     assert b"This email is already registered" in response.data
     mock_repo.create.assert_not_called()
+    
+
+
+@patch("controllers.auth_controller.RepositoryFactory")
+def test_login_suspended_user_is_blocked(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_by_email.return_value = User(1, "Ali", "a@a.com", generate_password_hash("secret1"), "student", None, False)
+    mock_factory.get_repository.return_value = mock_repo
+
+    response = client.post("/login", data={"email": "a@a.com", "password": "secret1"})
+
+    assert b"This account is suspended" in response.data
+    with client.session_transaction() as session:
+        assert "user_id" not in session
