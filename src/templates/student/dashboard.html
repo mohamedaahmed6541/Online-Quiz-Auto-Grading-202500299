@@ -64,5 +64,35 @@
     {% else %}
     <p>No quizzes available.</p>
     {% endif %}
+    
+    <h2>Attempt history</h2>
+    {% if history %}
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Quiz</th>
+            <th>Attempt</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Action</th>
+        </tr>
+        {% for h in history %}
+        <tr>
+            <td>{{ h.quiz_title }}</td>
+            <td>{{ h.attempt_number }}</td>
+            <td>{{ h.status }}</td>
+            <td>{% if h.score is not none %}{{ h.score }}{% else %}-{% endif %}</td>
+            <td>
+                {% if h.status == "in_progress" %}
+                <a href="/attempts/{{ h.id }}">Continue</a>
+                {% else %}
+                <a href="/grading/result/{{ h.id }}">View feedback</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No attempts yet.</p>
+    {% endif %}
 </body>
 </html>

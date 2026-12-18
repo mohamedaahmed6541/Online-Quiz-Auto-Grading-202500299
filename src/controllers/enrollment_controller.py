@@ -17,8 +17,10 @@ def show_dashboard(error=None, success=None):
         status = Attempt.can_start(quiz, used, datetime.now())
         quizzes.append({"quiz": quiz, "used": used, "status": status})
 
+    history = attempt_repo.get_history(session["user_id"])
+
     return render_template("student/dashboard.html", name=session["name"],
-                           courses=courses, quizzes=quizzes,
+                           courses=courses, quizzes=quizzes, history=history,
                            error=error, success=success)
 
 
