@@ -33,8 +33,9 @@ def test_question_creation_and_delete_results(db):
         {"text": "A", "is_correct": True}, {"text": "B", "is_correct": False}
     ]) == 7
     assert cursor.execute.call_args.args[1] == (7, "B", False)
-    cursor.fetchone.side_effect = [{"affected": 1}, {"affected": 0}]
+    cursor.rowcount = 1
     assert repo.delete(7)
+    cursor.rowcount = 0
     assert not repo.delete(7)
     repo.db.commit.assert_not_called()
 
@@ -43,9 +44,7 @@ def test_question_creation_and_delete_results(db):
 def test_quiz_builder_queries_and_idempotent_publish(db):
     repo = QuizRepository()
     cursor = repo.db.cursor.return_value
-    cursor.fetchone.side_effect = [
-        None, {"last_position": 2}, {"affected": 1}, {"affected": 0}
-    ]
+    cursor.fetchone.side_effect = [None, {"last_position": 2}]
     cursor.fetchall.return_value = []
     assert repo.get_by_id(9) is None
     assert repo.list_for_course(1) == []
@@ -55,6 +54,8 @@ def test_quiz_builder_queries_and_idempotent_publish(db):
     assert repo.random_bank_questions(9, 1, 2) == []
     repo.add_bank_question(9, 7)
     assert cursor.execute.call_args.args[1] == (9, 7, 3)
+    cursor.rowcount = 1
     assert repo.publish_draft(9)
+    cursor.rowcount = 0
     assert not repo.publish_draft(9)
     repo.db.commit.assert_not_called()

@@ -41,5 +41,9 @@ class QuestionRepository(BaseRepository):
         return question_id
 
     def delete(self, id):
-        self.execute("DELETE FROM questions WHERE id = %s", (id,))
-        return self.fetch_one("SELECT ROW_COUNT() AS affected")["affected"] > 0
+        cursor = self.db.cursor()
+        try:
+            cursor.execute("DELETE FROM questions WHERE id = %s", (id,))
+            return cursor.rowcount > 0
+        finally:
+            cursor.close()

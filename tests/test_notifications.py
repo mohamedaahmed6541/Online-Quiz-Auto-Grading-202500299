@@ -119,13 +119,13 @@ def test_publish_draft_checks_for_a_state_change(mock_db):
     repo = RepositoryFactory.get_repository("quiz")
     cursor = repo.db.cursor.return_value
 
-    cursor.fetchone.return_value = {"affected": 1}
+    cursor.rowcount = 1
     assert repo.publish_draft(7) is True
-    update_sql, update_params = cursor.execute.call_args_list[0].args
+    update_sql, update_params = cursor.execute.call_args.args
     assert "UPDATE quizzes" in update_sql
     assert "WHERE id = %s AND is_published = FALSE" in update_sql
     assert update_params == (7,)
-    assert "ROW_COUNT()" in cursor.execute.call_args_list[1].args[0]
+    cursor.close.assert_called()
 
-    cursor.fetchone.return_value = {"affected": 0}
+    cursor.rowcount = 0
     assert repo.publish_draft(7) is False
