@@ -49,6 +49,7 @@ def prepare_repositories(mock_factory):
     quiz_repo.list_for_course.return_value = [quiz]
     quiz_repo.list_linked_questions.return_value = []
     quiz_repo.create_draft.return_value = 1
+    quiz_repo.publish_draft.return_value = True
 
     question_repo.get_by_id.return_value = question
     question_repo.get_by_course.return_value = [question]
@@ -56,7 +57,8 @@ def prepare_repositories(mock_factory):
     repositories = {
         "course": course_repo,
         "quiz": quiz_repo,
-        "question": question_repo
+        "question": question_repo,
+        "notification": MagicMock()
     }
 
     mock_factory.get_repository.side_effect = repositories.get
