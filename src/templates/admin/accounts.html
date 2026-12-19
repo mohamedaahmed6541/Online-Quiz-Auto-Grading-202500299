@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage Accounts</title>
+</head>
+<body>
+    <h1>Manage Accounts</h1>
+    <a href="/admin/dashboard">Admin Dashboard</a> |
+    <a href="/logout">Logout</a>
+    <hr>
+
+    <form method="GET" action="/admin/accounts">
+        <label for="q">Search by name or email</label>
+        <input type="search" id="q" name="q" value="{{ query }}">
+        <button type="submit">Search</button>
+        <a href="/admin/accounts">Show all</a>
+    </form>
+
+    {% if error %}<p role="alert" style="color: red;">{{ error }}</p>{% endif %}
+    {% if success %}<p role="status" style="color: green;">{{ success }}</p>{% endif %}
+
+    {% for account in accounts %}
+        <article>
+            <h2>{{ account.name }}</h2>
+            <p>{{ account.email }} | {{ account.role|title }} |
+                {{ "Active" if account.is_active else "Suspended" }}
+            </p>
+
+            {% if account.id == session["user_id"] %}
+                <p>Your account</p>
+            {% elif account.role in ("student", "instructor") %}
+                <a href="/admin/accounts/{{ account.id }}/edit">Edit</a>
+                {% set action = "suspend" if account.is_active else "reactivate" %}
+                <form method="POST" style="display: inline;"
+                      action="/admin/accounts/{{ account.id }}/{{ action }}">
+                    <input type="hidden" name="token" value="{{ session['account_token'] }}">
+                    <button type="submit">{{ action|title }}</button>
+                </form>
+                <details>
+                    <summary>Delete account</summary>
+                    <p>Permanently delete {{ account.email }}? This cannot be undone.</p>
+                    <form method="POST" action="/admin/accounts/{{ account.id }}/delete">
+                        <input type="hidden" name="token" value="{{ session['account_token'] }}">
+                        <button type="submit">Confirm deletion</button>
+                    </form>
+                </details>
+            {% endif %}
+        </article>
+        <hr>
+    {% else %}
+        <p>No matching accounts.</p>
+    {% endfor %}
+</body>
+</html>
