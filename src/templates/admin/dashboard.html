@@ -1,13 +1,7 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Admin Dashboard</title>
-</head>
-
-<body>
-
-    <h1>Admin Dashboard</h1>
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h1>Admin Dashboard</h1>
 
     <p>Welcome, {{ session["name"] }}</p>
 
@@ -18,32 +12,28 @@
 
     <h2>Create Course</h2>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
+    
 
-    {% if success %}
-        <p style="color: green;">{{ success }}</p>
-    {% endif %}
+    
 
     <form method="POST" action="/admin/courses/create">
 
         <label>Course Title:</label>
         <br>
-        <input type="text" name="title" maxlength="150" required>
+        <input class="form-control" type="text" name="title" maxlength="150" required>
 
         <br><br>
 
         <label>Course Code:</label>
         <br>
-        <input type="text" name="code" maxlength="20" required>
+        <input class="form-control" type="text" name="code" maxlength="20" required>
 
         <br><br>
 
         <label>Assign Instructor:</label>
         <br>
 
-        <select name="instructor_id" required>
+        <select class="form-select" name="instructor_id" required>
 
             <option value="">Select Instructor</option>
 
@@ -57,7 +47,7 @@
 
         <br><br>
 
-        <button type="submit">Create Course</button>
+        <button class="btn btn-primary" type="submit">Create Course</button>
 
     </form>
 
@@ -67,7 +57,7 @@
 
     {% if courses %}
 
-        <table border="1" cellpadding="8">
+        <table class="table table-bordered mobile-table">
 
             <tr>
                 <th>ID</th>
@@ -79,10 +69,10 @@
             {% for course in courses %}
 
                 <tr>
-                    <td>{{ course.id }}</td>
-                    <td>{{ course.title }}</td>
-                    <td>{{ course.code }}</td>
-                    <td>
+                    <td data-label="ID">{{ course.id }}</td>
+                    <td data-label="Course Title">{{ course.title }}</td>
+                    <td data-label="Course Code">{{ course.code }}</td>
+                    <td data-label="Instructor">
                         {{ instructor_names.get(course.instructor_id, "Not Assigned") }}
                     </td>
                 </tr>
@@ -96,6 +86,4 @@
         <p>No courses available.</p>
 
     {% endif %}
-
-</body>
-</html>
+{% endblock %}

@@ -1,0 +1,92 @@
+/* Shared layout, including a fallback when the Bootstrap CDN is unavailable. */
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #f4f6f9;
+    color: #1d2939;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+.quiz-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+.quiz-sidebar {
+    padding: 24px 16px;
+    background: #17304d;
+    color: #fff;
+}
+.quiz-sidebar a {
+    display: block;
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    min-height: 44px;
+}
+.quiz-sidebar a:hover, .quiz-sidebar a:focus-visible { background: #294766; }
+.quiz-brand { font-size: 1.25rem; font-weight: 700; margin-bottom: 12px; }
+.quiz-main { min-width: 0; width: 100%; max-width: 1100px; padding: 28px; overflow-wrap: anywhere; }
+.quiz-main h1 { font-size: clamp(1.5rem, 4vw, 2rem); margin-bottom: 16px; }
+.quiz-main h2 { font-size: 1.25rem; margin-top: 24px; }
+.quiz-main h3 { font-size: 1.05rem; }
+.quiz-main form {
+    background: white;
+    border: 1px solid #d9e2ec;
+    border-radius: 8px;
+    padding: 16px;
+    max-width: 720px;
+    margin-bottom: 16px;
+}
+.quiz-main label { display: inline-block; margin-bottom: 6px; }
+.quiz-main input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
+.quiz-main textarea, .quiz-main select {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    font: inherit;
+    border: 1px solid #aab8c8;
+    border-radius: 5px;
+    padding: 8px;
+    margin-bottom: 8px;
+}
+.quiz-main input[type=checkbox], .quiz-main input[type=radio] { width: 18px; height: 18px; vertical-align: middle; }
+.quiz-main button, .quiz-main .btn {
+    font: inherit;
+    min-height: 44px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 6px;
+    color: white;
+    background: #245ea5;
+    cursor: pointer;
+}
+.quiz-main a:not(.btn) { color: #194e91; }
+.quiz-main a:focus-visible, .quiz-main button:focus-visible { outline: 2px solid #b36300; outline-offset: 3px; }
+.quiz-main table { width: 100%; border-collapse: collapse; background: white; margin-bottom: 16px; }
+.quiz-main th, .quiz-main td { padding: 10px; border: 1px solid #d9e2ec; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.quiz-main th { background: #e6edf4; }
+.quiz-main fieldset { min-width: 0; }
+.alert { border: 1px solid #bdcce0; padding: 12px; border-radius: 6px; margin-bottom: 16px; background: #edf4ff; }
+.alert-success { background: #e2f5e9; color: #185b33; }
+.alert-danger { background: #fce9e9; color: #9b2121; }
+.skip-link { position: absolute; top: -60px; left: 8px; background: white; color: black; padding: 8px; }
+.skip-link:focus { top: 8px; z-index: 5; }
+@media (max-width: 767px) {
+    .quiz-shell { display: block; }
+    .quiz-sidebar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; align-items: center; }
+    .quiz-sidebar .quiz-brand { width: 100%; margin: 0; }
+    .quiz-main { padding: 16px 12px; }
+    .quiz-main form { padding: 12px; }
+    .quiz-main button { width: 100%; margin-top: 6px; }
+    .quiz-main table.mobile-table, .mobile-table tbody, .mobile-table tr, .mobile-table td { display: block; width: 100%; }
+    .mobile-table tr:has(th) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .mobile-table tr { margin-bottom: 12px; border: 1px solid #d9e2ec; }
+    .mobile-table td { border: 0; border-bottom: 1px solid #e6edf4; }
+    .mobile-table td::before { content: attr(data-label); display: block; font-weight: 600; }
+    .table-wrap { max-width: 100%; overflow-wrap: anywhere; }
+}
+@media print {
+    body { background: white; color: black; }
+    .quiz-shell { display: block; }
+    .quiz-sidebar, .skip-link { display: none !important; }
+    .quiz-main { padding: 0; max-width: none; }
+}
