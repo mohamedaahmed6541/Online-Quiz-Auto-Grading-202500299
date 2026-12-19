@@ -1,3 +1,4 @@
+from repositories.account_repository import AccountRepository
 from repositories.user_repository import UserRepository
 from repositories.course_repository import CourseRepository
 from repositories.enrollment_repository import EnrollmentRepository
@@ -7,6 +8,7 @@ from repositories.quiz_repository import QuizRepository
 from repositories.attempt_repository import AttemptRepository
 from repositories.answer_repository import AnswerRepository
 from repositories.regrade_repository import RegradeRepository
+from repositories.notification_repository import NotificationRepository
 
 
 class RepositoryFactory:
@@ -14,6 +16,8 @@ class RepositoryFactory:
     def get_repository(entity_type):
         if entity_type == "user":
             return UserRepository()
+        elif entity_type == "account":
+            return AccountRepository()
         elif entity_type == "course":
             return CourseRepository()
         elif entity_type == "enrollment":
@@ -30,5 +34,7 @@ class RepositoryFactory:
             return AnswerRepository()
         elif entity_type == "regrade":
             return RegradeRepository()
+        elif entity_type == "notification":
+            return NotificationRepository()
         else:
             raise ValueError("Unknown repository type")

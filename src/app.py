@@ -10,6 +10,7 @@ from controllers.enrollment_controller import enrollment_bp
 from controllers.attempt_controller import attempt_bp
 from controllers.grading_controller import grading_bp
 from controllers.admin_controller import admin_bp
+from controllers.notification_controller import notification_bp
 
 
 def create_app(config_name="development"):
@@ -26,6 +27,7 @@ def create_app(config_name="development"):
     app.register_blueprint(grading_bp)
     app.register_blueprint(quiz_bp)
     app.register_blueprint(question_bp)
+    app.register_blueprint(notification_bp)
 
     @app.route("/")
     def home():
