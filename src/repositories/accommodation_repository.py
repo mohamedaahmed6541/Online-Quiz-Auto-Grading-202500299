@@ -6,10 +6,10 @@ from repositories.base_repository import BaseRepository
 class AccommodationRepository(BaseRepository):
     def get_for(self, quiz_id, student_id):
         row = self.fetch_one(
-            "SELECT * FROM accommodations WHERE quiz_id = %s AND student_id = %s",
+            "SELECT extra_minutes, extra_attempts FROM accommodations WHERE quiz_id = %s AND student_id = %s",
             (quiz_id, student_id)
         )
-        return Accommodation(**row) if row else None
+        return row if row else {"extra_minutes": 0, "extra_attempts": 0}
 
     def get_for_quiz(self, quiz_id):
         rows = self.fetch_all(
