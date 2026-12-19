@@ -129,14 +129,13 @@ def test_reset_to_standard_limits(client, repo):
 @patch("repositories.base_repository.DatabaseConnection")
 def test_factory_and_lookup(connection):
     cursor = connection.return_value.get_connection.return_value.cursor.return_value
-    cursor.fetchone.side_effect = [SETTING, None]
+    cursor.fetchone.side_effect = [{"extra_minutes": 15, "extra_attempts": 1}, None]
     repo = RepositoryFactory.get_repository("accommodation")
     assert isinstance(repo, AccommodationRepository)
     item = repo.get_for(7, 9)
-    assert isinstance(item, Accommodation)
-    assert (item.extra_minutes, item.extra_attempts) == (15, 1)
+    assert item == {"extra_minutes": 15, "extra_attempts": 1}
     assert cursor.execute.call_args.args[1] == (7, 9)
-    assert repo.get_for(7, 10) is None
+    assert repo.get_for(7, 10) == {"extra_minutes": 0, "extra_attempts": 0}
 
 
 @patch("repositories.base_repository.DatabaseConnection")
