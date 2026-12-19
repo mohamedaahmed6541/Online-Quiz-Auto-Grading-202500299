@@ -1,111 +1,104 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quiz Results</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}">
-    <style>
-        .bar-track { width: 100%; max-width: 360px; background: #eeeeee; height: 18px; }
-        .bar-fill { height: 100%; background: #315eaa; }
-        .table-wrap { overflow-x: auto; max-width: 100%; }
-        td, th { padding: 6px; text-align: left; }
-    </style>
-</head>
-<body>
-    <nav><a href="/quizzes/dashboard">Instructor Dashboard</a></nav>
+{% extends "base.html" %}
+{% block title %}Quiz Results{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}">
+<style>
+    .bar-track { width: 100%; max-width: 360px; background: #eeeeee; height: 18px; }
+    .bar-fill { height: 100%; background: #315eaa; }
+    .table-wrap { overflow-x: auto; max-width: 100%; }
+    td, th { padding: 6px; text-align: left; }
+</style>
+{% endblock %}
+{% block content %}
     <h1>Results: {{ quiz.title }}</h1>
-    {% if error %}
-        <p role="alert" style="color: red;">{{ error }}</p>
+{% if not error %}
+    <div class="no-print">
+        <a href="/analytics/{{ quiz.id }}/csv">Export CSV</a>
+        <button type="button" onclick="window.print()">Print Results</button>
+    </div>
+    <p>Best graded attempt per student. Pass threshold: {{ pass_percent }}%.</p>
+
+    {% if not rows %}
+        <p>No graded results yet.</p>
     {% else %}
-        <div class="no-print">
-            <a href="/analytics/{{ quiz.id }}/csv">Export CSV</a>
-            <button type="button" onclick="window.print()">Print Results</button>
-        </div>
-        <p>Best graded attempt per student. Pass threshold: {{ pass_percent }}%.</p>
+        <h2>Summary</h2>
+        <p>Students: {{ rows|length }}</p>
+        <ul>
+            <li>Average: {{ "%.2f"|format(stats.average) }}%</li>
+            <li>Median: {{ "%.2f"|format(stats.median) }}%</li>
+            <li>Highest: {{ "%.2f"|format(stats.highest) }}%</li>
+            <li>Lowest: {{ "%.2f"|format(stats.lowest) }}%</li>
+            <li>Pass rate: {{ "%.2f"|format(stats.pass_rate) }}%</li>
+        </ul>
 
-        {% if not rows %}
-            <p>No graded results yet.</p>
-        {% else %}
-            <h2>Summary</h2>
-            <p>Students: {{ rows|length }}</p>
-            <ul>
-                <li>Average: {{ "%.2f"|format(stats.average) }}%</li>
-                <li>Median: {{ "%.2f"|format(stats.median) }}%</li>
-                <li>Highest: {{ "%.2f"|format(stats.highest) }}%</li>
-                <li>Lowest: {{ "%.2f"|format(stats.lowest) }}%</li>
-                <li>Pass rate: {{ "%.2f"|format(stats.pass_rate) }}%</li>
-            </ul>
+        <h2>Grade distribution</h2>
+        <table>
+            <thead>
+                <tr><th scope="col">Score range</th><th scope="col">Students</th><th scope="col">Distribution</th></tr>
+            </thead>
+            <tbody>
+                {% for band in distribution %}
+                    <tr>
+                        <td>{{ band.label }}</td>
+                        <td>{{ band.count }}</td>
+                        <td>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width: {{ band.width }}%;"></div>
+                            </div>
+                            {{ "%.1f"|format(band.width) }}%
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p>Ranges use the whole-number part of the percentage.</p>
 
-            <h2>Grade distribution</h2>
-            <table>
+        <h2>Student grades</h2>
+        <div class="table-wrap">
+            <table border="1">
                 <thead>
-                    <tr><th scope="col">Score range</th><th scope="col">Students</th><th scope="col">Distribution</th></tr>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Attempt</th>
+                        <th scope="col">Grade</th>
+                        <th scope="col">Percent</th>
+                    </tr>
                 </thead>
                 <tbody>
-                    {% for band in distribution %}
+                    {% for row in rows %}
                         <tr>
-                            <td>{{ band.label }}</td>
-                            <td>{{ band.count }}</td>
-                            <td>
-                                <div class="bar-track">
-                                    <div class="bar-fill" style="width: {{ band.width }}%;"></div>
-                                </div>
-                                {{ "%.1f"|format(band.width) }}%
-                            </td>
+                            <td>{{ row.name }}</td><td>{{ row.email }}</td>
+                            <td>{{ row.attempt_number }}</td>
+                            <td>{{ row.score }} / {{ row.total_points }}</td>
+                            <td>{{ "%.2f"|format(row.percent) }}%</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
-            <p>Ranges use the whole-number part of the percentage.</p>
+        </div>
 
-            <h2>Student grades</h2>
+        {% if questions %}
+            <h2>Question analysis</h2>
+            <p>Difficulty index is the fraction answering correctly. Discrimination compares the upper and lower thirds (at least two students per group).</p>
             <div class="table-wrap">
                 <table border="1">
                     <thead>
-                        <tr>
-                            <th scope="col">Student</th>
-                            <th scope="col">Email</th>
-                            <th scope="col">Attempt</th>
-                            <th scope="col">Grade</th>
-                            <th scope="col">Percent</th>
-                        </tr>
+                        <tr><th>Question</th><th>Difficulty</th><th>Discrimination</th><th>Flags</th></tr>
                     </thead>
                     <tbody>
-                        {% for row in rows %}
+                        {% for question in questions %}
                             <tr>
-                                <td>{{ row.name }}</td><td>{{ row.email }}</td>
-                                <td>{{ row.attempt_number }}</td>
-                                <td>{{ row.score }} / {{ row.total_points }}</td>
-                                <td>{{ "%.2f"|format(row.percent) }}%</td>
+                                <td>{{ question.text }}</td>
+                                <td>{{ "%.2f"|format(question.difficulty) }}</td>
+                                <td>{{ "%.2f"|format(question.discrimination) if question.discrimination is not none else "N/A" }}</td>
+                                <td>{{ question.flags or "-" }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
-
-            {% if questions %}
-                <h2>Question analysis</h2>
-                <p>Difficulty index is the fraction answering correctly. Discrimination compares the upper and lower thirds (at least two students per group).</p>
-                <div class="table-wrap">
-                    <table border="1">
-                        <thead>
-                            <tr><th>Question</th><th>Difficulty</th><th>Discrimination</th><th>Flags</th></tr>
-                        </thead>
-                        <tbody>
-                            {% for question in questions %}
-                                <tr>
-                                    <td>{{ question.text }}</td>
-                                    <td>{{ "%.2f"|format(question.difficulty) }}</td>
-                                    <td>{{ "%.2f"|format(question.discrimination) if question.discrimination is not none else "N/A" }}</td>
-                                    <td>{{ question.flags or "-" }}</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
         {% endif %}
     {% endif %}
-</body>
-</html>
+{% endif %}
+{% endblock %}

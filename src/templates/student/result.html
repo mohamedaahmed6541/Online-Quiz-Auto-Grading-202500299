@@ -1,76 +1,71 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Result - {{ quiz.title }}</title>
-</head>
-<body>
-    <h1>{{ quiz.title }} - Result</h1>
+{% extends "base.html" %}
+{% block title %}Result - {{ quiz.title }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}">
+{% endblock %}
+{% block content %}
+<h1>{{ quiz.title }} - Result</h1>
 
-    <p>Attempt {{ attempt.attempt_number }}, submitted at {{ attempt.submit_time }}</p>
+<p>Student: {{ session["name"] }}</p>
+<p>Attempt {{ attempt.attempt_number }}, submitted at {{ attempt.submit_time }}</p>
 
-    {% if error %}
-    <p style="color: red;">{{ error }}</p>
-    {% endif %}
-    {% if success %}
-    <p style="color: green;">{{ success }}</p>
-    {% endif %}
+<div class="no-print">
+    <button type="button" onclick="window.print()">Print Grades</button>
+</div>
 
-    {% if attempt.status == "graded" %}
-    <h2>Your score: {{ attempt.score }} / {{ total }}</h2>
+{% if attempt.status == "graded" %}
+<h2>Your score: {{ attempt.score }} / {{ total }}</h2>
 
-    {% if not show_feedback %}
-    <p>Correct answers and explanations will be shown after the quiz closes ({{ quiz.end_time }}), if the instructor allows it.</p>
-    {% endif %}
+{% if not show_feedback %}
+<p>Correct answers and explanations will be shown after the quiz closes ({{ quiz.end_time }}), if the instructor allows it.</p>
+{% endif %}
 
-    {% for q in questions %}
-    {% set answer = answers.get(q.id) %}
-    <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 12px;">
-        <h3>Question {{ loop.index }}</h3>
-        <p>{{ q.text }}</p>
+{% for q in questions %}
+{% set answer = answers.get(q.id) %}
+<div class="question">
+    <h3>Question {{ loop.index }}</h3>
+    <p>{{ q.text }}</p>
 
-        <ul>
-            {% for opt in options[q.id] %}
-            <li>
-                {{ opt.text }}
-                {% if answer and opt.id in answer.selected_option_ids %}<strong>(your answer)</strong>{% endif %}
-                {% if show_feedback and opt.is_correct %}<span style="color: green;">(correct)</span>{% endif %}
-            </li>
-            {% endfor %}
-        </ul>
+    <ul>
+        {% for opt in options[q.id] %}
+        <li>
+            {{ opt.text }}
+            {% if answer and opt.id in answer.selected_option_ids %}<strong>(your answer)</strong>{% endif %}
+            {% if show_feedback and opt.is_correct %}<span class="text-success">(correct)</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
 
-        {% if answer %}
-        <p>Points: {{ answer.points_earned }} / {{ q.points }}</p>
-        {% else %}
-        <p>Points: 0 / {{ q.points }} (not answered)</p>
-        {% endif %}
-
-        {% if show_feedback and q.explanation %}
-        <p>Explanation: {{ q.explanation }}</p>
-        {% endif %}
-
-        {% if answer %}
-        {% set regrade = regrades.get(answer.id) %}
-        {% if regrade and regrade.status == "pending" %}
-        <p>Regrade request: pending</p>
-        {% else %}
-        {% if regrade %}
-        <p>Regrade request: {{ regrade.status }}{% if regrade.instructor_response %} - {{ regrade.instructor_response }}{% endif %}</p>
-        {% endif %}
-        <form action="/grading/regrade/{{ answer.id }}" method="POST">
-            <input type="text" name="reason" placeholder="Why should this be regraded?" maxlength="1000" required>
-            <button type="submit">Request regrade</button>
-        </form>
-        {% endif %}
-        {% endif %}
-    </div>
-    {% endfor %}
-
+    {% if answer %}
+    <p>Points: {{ answer.points_earned }} / {{ q.points }}</p>
     {% else %}
-    <p>Your attempt was submitted and is waiting to be graded.</p>
+    <p>Points: 0 / {{ q.points }} (not answered)</p>
     {% endif %}
 
-    <p><a href="/enrollment/">Back to dashboard</a></p>
-</body>
-</html>
+    {% if show_feedback and q.explanation %}
+    <p>Explanation: {{ q.explanation }}</p>
+    {% endif %}
+
+    {% if answer %}
+    {% set regrade = regrades.get(answer.id) %}
+    {% if regrade and regrade.status == "pending" %}
+    <p>Regrade request: pending</p>
+    {% else %}
+    {% if regrade %}
+    <p>Regrade request: {{ regrade.status }}{% if regrade.instructor_response %} - {{ regrade.instructor_response }}{% endif %}</p>
+    {% endif %}
+    <form class="no-print" action="/grading/regrade/{{ answer.id }}" method="POST">
+        <input type="text" name="reason" placeholder="Why should this be regraded?" maxlength="1000" required>
+        <button type="submit">Request regrade</button>
+    </form>
+    {% endif %}
+    {% endif %}
+</div>
+{% endfor %}
+
+{% else %}
+<p>Your attempt was submitted and is waiting to be graded.</p>
+{% endif %}
+
+<p class="no-print"><a href="/enrollment/">Back to dashboard</a></p>
+{% endblock %}

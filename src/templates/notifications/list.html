@@ -1,23 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Notifications</title>
-</head>
-<body>
-    <h1>My Notifications</h1>
-    <a href="/dashboard">Dashboard</a> | <a href="/logout">Logout</a>
+{% extends "base.html" %}
+{% block title %}My Notifications{% endblock %}
+{% block content %}
+<h1>My Notifications</h1>
 
-    <ul>
-        {% for notification in notifications %}
-            <li>
-                {{ notification.message }}
-                <small>{{ notification.created_at }}</small>
-            </li>
-        {% else %}
-            <li>No notifications yet.</li>
-        {% endfor %}
-    </ul>
-</body>
-</html>
+<ul>
+    {% for notification in notifications %}
+        <li>
+            {{ notification.message }}
+            <small>{{ notification.created_at }}</small>
+        </li>
+    {% else %}
+        <li>No notifications yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

@@ -1,94 +1,84 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quiz Accommodations</title>
-</head>
-<body>
-    <a href="/quizzes/dashboard">Instructor Dashboard</a>
+{% extends "base.html" %}
+{% block title %}Quiz Accommodations{% endblock %}
+{% block content %}
     <h1>Quiz Accommodations</h1>
-    <p>Give one student extra time or attempts without changing the quiz for others.</p>
+<p>Give one student extra time or attempts without changing the quiz for others.</p>
 
-    {% if error %}<p role="alert" style="color: red;">{{ error }}</p>{% endif %}
-    {% if success %}<p role="status" style="color: green;">{{ success }}</p>{% endif %}
+{% if quizzes %}
+    <form method="GET" action="/accommodations/">
+        <label for="quiz">Quiz</label>
+        <select id="quiz" name="quiz_id" required>
+            <option value="">Select a quiz</option>
+            {% for q in quizzes %}
+                <option value="{{ q.id }}" {% if quiz and q.id == quiz.id %}selected{% endif %}>
+                    {{ q.title }} (#{{ q.id }})
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Show students</button>
+    </form>
+{% else %}
+    <p>You have no quizzes yet.</p>
+{% endif %}
 
-    {% if quizzes %}
+{% if quiz %}
+    <h2>{{ quiz.title }}</h2>
+    <p>Standard time in minutes: {{ quiz.duration_minutes }}.
+       Standard attempt limit: {{ quiz.max_attempts }}.</p>
+
+    {% if students %}
         <form method="GET" action="/accommodations/">
-            <label for="quiz">Quiz</label>
-            <select id="quiz" name="quiz_id" required>
-                <option value="">Select a quiz</option>
-                {% for q in quizzes %}
-                    <option value="{{ q.id }}" {% if quiz and q.id == quiz.id %}selected{% endif %}>
-                        {{ q.title }} (#{{ q.id }})
+            <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
+            <label for="student">Student</label>
+            <select id="student" name="student_id" required>
+                <option value="">Select a student</option>
+                {% for s in students.values() %}
+                    <option value="{{ s.id }}" {% if s == student %}selected{% endif %}>
+                        {{ s.name }} ({{ s.email }})
                     </option>
                 {% endfor %}
             </select>
-            <button type="submit">Show students</button>
+            <button type="submit">View settings</button>
         </form>
     {% else %}
-        <p>You have no quizzes yet.</p>
+        <p>No students are enrolled in this course.</p>
     {% endif %}
 
-    {% if quiz %}
-        <h2>{{ quiz.title }}</h2>
-        <p>Standard time in minutes: {{ quiz.duration_minutes }}.
-           Standard attempt limit: {{ quiz.max_attempts }}.</p>
+    {% if student %}
+        {% set current = settings.get(student.id) %}
+        <form method="POST" action="/accommodations/">
+            <input type="hidden" name="token" value="{{ session['accommodation_token'] }}">
+            <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
+            <input type="hidden" name="student_id" value="{{ student.id }}">
+            <fieldset>
+                <legend>{{ student.name }} ({{ student.email }})</legend>
+                <p>Enter the total extras. Set both to zero to restore standard settings.</p>
+                <p>
+                    <label for="minutes">Extra minutes</label>
+                    <input type="number" id="minutes" name="extra_minutes" required
+                           min="0" max="2147483647" value="{{ current.extra_minutes if current else 0 }}">
+                </p>
+                <p>
+                    <label for="attempts">Extra attempts</label>
+                    <input type="number" id="attempts" name="extra_attempts" required
+                           min="0" max="2147483647" value="{{ current.extra_attempts if current else 0 }}">
+                </p>
+                <button type="submit">Save accommodation</button>
+            </fieldset>
+        </form>
+    {% endif %}
 
-        {% if students %}
-            <form method="GET" action="/accommodations/">
-                <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
-                <label for="student">Student</label>
-                <select id="student" name="student_id" required>
-                    <option value="">Select a student</option>
-                    {% for s in students.values() %}
-                        <option value="{{ s.id }}" {% if s == student %}selected{% endif %}>
-                            {{ s.name }} ({{ s.email }})
-                        </option>
-                    {% endfor %}
-                </select>
-                <button type="submit">View settings</button>
-            </form>
+    <h2>Saved accommodations</h2>
+    <ul>
+        {% for id, a in settings.items() if id in students %}
+            <li>
+                {{ students[id].name }} ({{ students[id].email }})
+                &mdash; Extra minutes: {{ a.extra_minutes }} &middot; Extra attempts: {{ a.extra_attempts }}
+                <a href="/accommodations/?quiz_id={{ quiz.id }}&amp;student_id={{ id }}">Edit</a>
+            </li>
         {% else %}
-            <p>No students are enrolled in this course.</p>
-        {% endif %}
-
-        {% if student %}
-            {% set current = settings.get(student.id) %}
-            <form method="POST" action="/accommodations/">
-                <input type="hidden" name="token" value="{{ session['accommodation_token'] }}">
-                <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
-                <input type="hidden" name="student_id" value="{{ student.id }}">
-                <fieldset>
-                    <legend>{{ student.name }} ({{ student.email }})</legend>
-                    <p>Enter the total extras. Set both to zero to restore standard settings.</p>
-                    <p>
-                        <label for="minutes">Extra minutes</label>
-                        <input type="number" id="minutes" name="extra_minutes" required
-                               min="0" max="2147483647" value="{{ current.extra_minutes if current else 0 }}">
-                    </p>
-                    <p>
-                        <label for="attempts">Extra attempts</label>
-                        <input type="number" id="attempts" name="extra_attempts" required
-                               min="0" max="2147483647" value="{{ current.extra_attempts if current else 0 }}">
-                    </p>
-                    <button type="submit">Save accommodation</button>
-                </fieldset>
-            </form>
-        {% endif %}
-
-        <h2>Saved accommodations</h2>
-        <ul>
-            {% for id, a in settings.items() if id in students %}
-                <li>
-                    {{ students[id].name }} ({{ students[id].email }})
-                    &mdash; Extra minutes: {{ a.extra_minutes }} &middot; Extra attempts: {{ a.extra_attempts }}
-                    <a href="/accommodations/?quiz_id={{ quiz.id }}&amp;student_id={{ id }}">Edit</a>
-                </li>
-            {% else %}
-                <li>No accommodations saved for enrolled students.</li>
-            {% endfor %}
-        </ul>
-    {% endif %}
-</body>
-</html>
+            <li>No accommodations saved for enrolled students.</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% endblock %}

@@ -1,42 +1,29 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Regrade Requests</title>
-</head>
-<body>
-    <h1>Pending Regrade Requests</h1>
+{% extends "base.html" %}
+{% block title %}Regrade Requests{% endblock %}
+{% block content %}
+<h1>Pending Regrade Requests</h1>
 
-    {% if error %}
-    <p style="color: red;">{{ error }}</p>
-    {% endif %}
-    {% if success %}
-    <p style="color: green;">{{ success }}</p>
-    {% endif %}
+{% if requests %}
+{% for r in requests %}
+<div class="question">
+    <p><strong>{{ r.quiz_title }}</strong> - {{ r.student_name }}</p>
+    <p>Question: {{ r.question_text }}</p>
+    <p>Current points: {{ r.points_earned }} / {{ r.max_points }}</p>
+    <p>Reason: {{ r.reason }}</p>
 
-    {% if requests %}
-    {% for r in requests %}
-    <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 12px;">
-        <p><strong>{{ r.quiz_title }}</strong> - {{ r.student_name }}</p>
-        <p>Question: {{ r.question_text }}</p>
-        <p>Current points: {{ r.points_earned }} / {{ r.max_points }}</p>
-        <p>Reason: {{ r.reason }}</p>
+    <form action="/grading/regrades/{{ r.id }}" method="POST">
+        <label for="points{{ r.id }}">New points (if accepted)</label>
+        <input type="number" id="points{{ r.id }}" name="new_points" step="0.01" min="0" max="{{ r.max_points }}">
+        <label for="response{{ r.id }}">Response to the student</label>
+        <textarea id="response{{ r.id }}" name="response" rows="2"></textarea>
+        <button type="submit" name="decision" value="accept">Accept</button>
+        <button type="submit" name="decision" value="reject">Reject</button>
+    </form>
+</div>
+{% endfor %}
+{% else %}
+<p>No pending requests.</p>
+{% endif %}
 
-        <form action="/grading/regrades/{{ r.id }}" method="POST">
-            <label>New points (if accepted)</label>
-            <input type="number" name="new_points" step="0.01" min="0" max="{{ r.max_points }}"><br>
-            <label>Response to the student</label><br>
-            <textarea name="response" rows="2" cols="50"></textarea><br>
-            <button type="submit" name="decision" value="accept">Accept</button>
-            <button type="submit" name="decision" value="reject">Reject</button>
-        </form>
-    </div>
-    {% endfor %}
-    {% else %}
-    <p>No pending requests.</p>
-    {% endif %}
-
-    <p><a href="/quizzes/dashboard">Back to dashboard</a></p>
-</body>
-</html>
+<p><a href="/quizzes/dashboard">Back to dashboard</a></p>
+{% endblock %}

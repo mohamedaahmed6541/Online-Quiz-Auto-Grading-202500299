@@ -1,51 +1,43 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ quiz.title }}</title>
-</head>
-<body>
-    <h1>{{ quiz.title }}</h1>
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block content %}
+<h1>{{ quiz.title }}</h1>
 
+<div class="quiz-timer">
+    Time left: <strong id="timer" data-seconds="{{ seconds_left }}"></strong>
+    <span id="save-status"></span>
+    <p class="tab-warning">Leaving this tab during the quiz is recorded.</p>
+</div>
 
-    <div style="position: sticky; top: 0; background: white; padding: 8px; border-bottom: 1px solid #ccc;">
-        Time left: <strong id="timer" data-seconds="{{ seconds_left }}"></strong>
-        <span id="save-status"></span>
-        <p style="color: red; margin: 4px 0 0 0;">Leaving this tab during the quiz is recorded.</p>
-    </div>
+<form id="quiz-form" data-attempt="{{ attempt.id }}"
+      action="/attempts/{{ attempt.id }}/submit" method="POST"
+      onsubmit="return confirm('Submit all answers and finish?');">
 
-    <form id="quiz-form" data-attempt="{{ attempt.id }}"
-          action="/attempts/{{ attempt.id }}/submit" method="POST"
-          onsubmit="return confirm('Submit all answers and finish?');">
-
-        {% for q in questions %}
-        <div class="question" data-question="{{ q.id }}">
-            <h3>Question {{ loop.index }} ({{ q.points }} points)</h3>
-            <p>{{ q.text }}</p>
-            {% for opt in options[q.id] %}
-            <label>
-                {% if q.type == "multi_select" %}
-                <input type="checkbox" name="q{{ q.id }}" value="{{ opt.id }}"
-                       {% if opt.id in selected.get(q.id, []) %}checked{% endif %}>
-                {% else %}
-                <input type="radio" name="q{{ q.id }}" value="{{ opt.id }}"
-                       {% if opt.id in selected.get(q.id, []) %}checked{% endif %}>
-                {% endif %}
-                {{ opt.text }}
-            </label><br>
-            {% endfor %}
-        </div>
+    {% for q in questions %}
+    <div class="question" data-question="{{ q.id }}">
+        <h3>Question {{ loop.index }} ({{ q.points }} points)</h3>
+        <p>{{ q.text }}</p>
+        {% for opt in options[q.id] %}
+        <label class="option">
+            {% if q.type == "multi_select" %}
+            <input type="checkbox" name="q{{ q.id }}" value="{{ opt.id }}"
+                   {% if opt.id in selected.get(q.id, []) %}checked{% endif %}>
+            {% else %}
+            <input type="radio" name="q{{ q.id }}" value="{{ opt.id }}"
+                   {% if opt.id in selected.get(q.id, []) %}checked{% endif %}>
+            {% endif %}
+            {{ opt.text }}
+        </label>
         {% endfor %}
+    </div>
+    {% endfor %}
 
-        <button type="submit">Submit all &amp; Finish</button>
-    </form>
+    <button type="submit">Submit all &amp; Finish</button>
+</form>
 
-    <script src="/static/js/timer.js"></script>
-    <script src="/static/js/autosave.js"></script>
-    <script src="/static/js/tabswitch.js"></script>
+<p><a href="/enrollment/">Back to dashboard</a></p>
 
-
-    <p><a href="/enrollment/">Back to dashboard</a></p>
-</body>
-</html>
+<script src="/static/js/timer.js"></script>
+<script src="/static/js/autosave.js"></script>
+<script src="/static/js/tabswitch.js"></script>
+{% endblock %}
