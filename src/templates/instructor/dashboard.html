@@ -119,7 +119,7 @@
         {% for quiz in quizzes %}
 
         <tr>
-            <td>{{ quiz.title }}</td>
+            <td>{{ quiz.title }} <a href="/analytics/{{ quiz.id }}">Results</a></td>
             <td>{{ quiz.duration_minutes }}</td>
             <td>{{ quiz.start_time }}</td>
             <td>{{ quiz.end_time }}</td>

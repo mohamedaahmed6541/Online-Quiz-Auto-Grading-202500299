@@ -5,6 +5,7 @@ from repositories.enrollment_repository import EnrollmentRepository
 from repositories.question_repository import QuestionRepository
 from repositories.accommodation_repository import AccommodationRepository
 from repositories.quiz_repository import QuizRepository
+from repositories.analytics_repository import AnalyticsRepository
 from repositories.attempt_repository import AttemptRepository
 from repositories.answer_repository import AnswerRepository
 from repositories.regrade_repository import RegradeRepository
@@ -28,6 +29,8 @@ class RepositoryFactory:
             return AccommodationRepository()
         elif entity_type == "quiz":
             return QuizRepository()
+        elif entity_type == "analytics":
+            return AnalyticsRepository()
         elif entity_type == "attempt":
             return AttemptRepository()
         elif entity_type == "answer":
