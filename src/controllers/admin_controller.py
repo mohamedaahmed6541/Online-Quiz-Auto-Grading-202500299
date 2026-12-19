@@ -206,12 +206,8 @@ def change_account_status(user_id, action):
     if repo.has_related_data(user_id):
         return render_accounts(repo, error=linked)
 
-    try:
-        repo.delete(user_id)
-    except IntegrityError as error:
-        # A record may have been added after the check.
-        if error.errno == 1451:
-            return render_accounts(repo, error=linked)
-        raise
+    # delete() returns False when a record was added after the check.
+    if not repo.delete(user_id):
+        return render_accounts(repo, error=linked)
 
     return render_accounts(repo, success="Account deleted.")
