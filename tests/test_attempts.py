@@ -60,6 +60,7 @@ def test_start_denied_when_limit_reached(mock_factory, client):
     mock_repo.is_enrolled.return_value = True
     mock_repo.get_in_progress.return_value = None
     mock_repo.count_attempts.return_value = 2
+    mock_repo.get_for.return_value = {"extra_minutes": 0, "extra_attempts": 0}
     mock_factory.get_repository.return_value = mock_repo
     login_as_student(client)
 
@@ -208,3 +209,34 @@ def test_start_page_closes_expired_open_attempt(mock_factory, client):
     assert b"Continue attempt" not in response.data
     mock_repo.submit.assert_called_once_with(10)
     mock_grade.assert_called_once_with(10)
+
+
+def test_extra_attempts_raise_the_limit():
+    quiz = make_quiz(max_attempts=2)
+    assert Attempt.can_start(quiz, 2, datetime.now()) == "Attempt limit reached"
+    assert Attempt.can_start(quiz, 2, datetime.now(), extra_attempts=1) is None
+
+
+def test_extra_minutes_extend_the_deadline():
+    attempt = make_attempt(minutes_ago=35)
+    assert attempt.is_expired(30, datetime.now()) is True
+    assert attempt.is_expired(30 + 15, datetime.now()) is False
+
+
+@patch("controllers.attempt_controller.RepositoryFactory")
+def test_start_allowed_with_extra_attempt(mock_factory, client):
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = make_quiz(max_attempts=2)
+    mock_repo.is_enrolled.return_value = True
+    mock_repo.get_in_progress.return_value = None
+    mock_repo.count_attempts.return_value = 2
+    mock_repo.get_for.return_value = {"extra_minutes": 0, "extra_attempts": 1}
+    mock_repo.create.return_value = 11
+    mock_repo.get_quiz_question_ids.return_value = []
+    mock_factory.get_repository.return_value = mock_repo
+    login_as_student(client)
+
+    response = client.post("/attempts/quiz/1/start")
+
+    assert response.headers["Location"] == "/attempts/11"
+    mock_repo.create.assert_called_once_with(1, 3, 3)

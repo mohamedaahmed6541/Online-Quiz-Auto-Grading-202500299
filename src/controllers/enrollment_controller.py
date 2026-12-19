@@ -2,6 +2,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, session
 from repositories.repository_factory import RepositoryFactory
 from models.attempt import Attempt
+from controllers.attempt_controller import get_extras
 
 enrollment_bp = Blueprint("enrollment", __name__, url_prefix="/enrollment")
 
@@ -14,14 +15,17 @@ def show_dashboard(error=None, success=None):
     quizzes = []
     for quiz in attempt_repo.get_available_quizzes(session["user_id"]):
         used = attempt_repo.count_attempts(quiz.id, session["user_id"])
-        status = Attempt.can_start(quiz, used, datetime.now())
-        quizzes.append({"quiz": quiz, "used": used, "status": status})
+        minutes, max_attempts = get_extras(quiz, session["user_id"])
+        status = Attempt.can_start(quiz, used, datetime.now(), max_attempts - quiz.max_attempts)
+        quizzes.append({"quiz": quiz, "used": used, "status": status,
+                        "minutes": minutes, "max_attempts": max_attempts})
 
     history = attempt_repo.get_history(session["user_id"])
+    unread = RepositoryFactory.get_repository("notification").count_unread(session["user_id"])
 
     return render_template("student/dashboard.html", name=session["name"],
                            courses=courses, quizzes=quizzes, history=history,
-                           error=error, success=success)
+                           unread=unread, error=error, success=success)
 
 
 @enrollment_bp.route("/")

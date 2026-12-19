@@ -7,6 +7,13 @@ from controllers.grading_controller import auto_grade
 attempt_bp = Blueprint("attempts", __name__, url_prefix="/attempts")
 
 
+def get_extras(quiz, student_id):
+    extra = RepositoryFactory.get_repository("accommodation").get_for(quiz.id, student_id)
+    minutes = quiz.duration_minutes + int(extra["extra_minutes"])
+    attempts = quiz.max_attempts + int(extra["extra_attempts"])
+    return minutes, attempts
+
+
 def submit_and_grade(attempt_repo, attempt):
     attempt_repo.submit(attempt.id)
     auto_grade(attempt.id)
@@ -22,16 +29,18 @@ def start_page(quiz_id):
     if quiz is None or not enrollment_repo.is_enrolled(session["user_id"], quiz.course_id):
         return "Quiz not found", 404
 
+    minutes, max_attempts = get_extras(quiz, session["user_id"])
     attempt_repo = RepositoryFactory.get_repository("attempt")
     open_attempt = attempt_repo.get_in_progress(quiz.id, session["user_id"])
-    if open_attempt and open_attempt.is_expired(quiz.duration_minutes, datetime.now()):
+    if open_attempt and open_attempt.is_expired(minutes, datetime.now()):
         submit_and_grade(attempt_repo, open_attempt)
         open_attempt = None
 
     used = attempt_repo.count_attempts(quiz.id, session["user_id"])
-    error = Attempt.can_start(quiz, used, datetime.now())
+    error = Attempt.can_start(quiz, used, datetime.now(), max_attempts - quiz.max_attempts)
 
     return render_template("student/quiz_start.html", quiz=quiz, used=used,
+                           minutes=minutes, max_attempts=max_attempts,
                            error=error, open_attempt=open_attempt)
 
 
@@ -45,19 +54,21 @@ def start(quiz_id):
     if quiz is None or not enrollment_repo.is_enrolled(session["user_id"], quiz.course_id):
         return "Quiz not found", 404
 
+    minutes, max_attempts = get_extras(quiz, session["user_id"])
     attempt_repo = RepositoryFactory.get_repository("attempt")
 
     open_attempt = attempt_repo.get_in_progress(quiz.id, session["user_id"])
     if open_attempt:
-        if open_attempt.is_expired(quiz.duration_minutes, datetime.now()):
+        if open_attempt.is_expired(minutes, datetime.now()):
             submit_and_grade(attempt_repo, open_attempt)
         else:
             return redirect("/attempts/" + str(open_attempt.id))
 
     used = attempt_repo.count_attempts(quiz.id, session["user_id"])
-    error = Attempt.can_start(quiz, used, datetime.now())
+    error = Attempt.can_start(quiz, used, datetime.now(), max_attempts - quiz.max_attempts)
     if error:
         return render_template("student/quiz_start.html", quiz=quiz, used=used,
+                               minutes=minutes, max_attempts=max_attempts,
                                error=error, open_attempt=None)
 
     attempt_id = attempt_repo.create(quiz.id, session["user_id"], used + 1)
@@ -87,7 +98,8 @@ def take(attempt_id):
     if attempt.status != "in_progress":
         return redirect("/grading/result/" + str(attempt.id))
 
-    if attempt.is_expired(quiz.duration_minutes, datetime.now()):
+    minutes, max_attempts = get_extras(quiz, session["user_id"])
+    if attempt.is_expired(minutes, datetime.now()):
         submit_and_grade(attempt_repo, attempt)
         return redirect("/grading/result/" + str(attempt.id))
 
@@ -99,7 +111,7 @@ def take(attempt_id):
 
     selected = RepositoryFactory.get_repository("answer").get_selected_options(attempt.id)
 
-    remaining = attempt.get_deadline(quiz.duration_minutes) - datetime.now()
+    remaining = attempt.get_deadline(minutes) - datetime.now()
     seconds_left = max(0, int(remaining.total_seconds()))
 
     return render_template("student/quiz_take.html", attempt=attempt, quiz=quiz,
@@ -120,7 +132,8 @@ def auto_save(attempt_id):
         return "Attempt already submitted", 403
 
     quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id)
-    if attempt.is_expired(quiz.duration_minutes, datetime.now()):
+    minutes, max_attempts = get_extras(quiz, session["user_id"])
+    if attempt.is_expired(minutes, datetime.now()):
         submit_and_grade(attempt_repo, attempt)
         return "Time is up", 403
 
