@@ -1,3 +1,4 @@
+from repositories.account_repository import AccountRepository
 from repositories.user_repository import UserRepository
 from repositories.course_repository import CourseRepository
 from repositories.enrollment_repository import EnrollmentRepository
@@ -13,6 +14,8 @@ class RepositoryFactory:
     def get_repository(entity_type):
         if entity_type == "user":
             return UserRepository()
+        elif entity_type == "account":
+            return AccountRepository()
         elif entity_type == "course":
             return CourseRepository()
         elif entity_type == "enrollment":
