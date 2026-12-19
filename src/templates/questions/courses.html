@@ -1,11 +1,7 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My Courses</title>
-</head>
-<body>
-    <h1>Question Bank</h1>
+{% extends "base.html" %}
+{% block title %}My Courses{% endblock %}
+{% block content %}
+<h1>Question Bank</h1>
     <p>Welcome, {{ session["name"] }}</p>
     <a href="/logout">Logout</a>
     <hr>
@@ -22,5 +18,4 @@
     {% else %}
         <p>No courses assigned to you.</p>
     {% endfor %}
-</body>
-</html>
+{% endblock %}
