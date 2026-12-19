@@ -1,3 +1,4 @@
+from secrets import token_urlsafe
 from flask import Blueprint, render_template, request, session, redirect
 from mysql.connector import IntegrityError
 from repositories.repository_factory import RepositoryFactory
@@ -120,3 +121,112 @@ def create_course():
         repo,
         success="Course created successfully."
     )
+
+
+# FR25
+def prepare_account_form():
+    if "account_token" not in session:
+        session["account_token"] = token_urlsafe(32)
+
+
+def valid_account_form():
+    token = session.get("account_token")
+    return token and request.form.get("token") == token
+
+
+def render_accounts(repo, query="", error=None, success=None):
+    prepare_account_form()
+    accounts = repo.search(query) if query else repo.get_all()
+    return render_template(
+        "admin/accounts.html", accounts=accounts, query=query,
+        error=error, success=success
+    )
+
+
+def account_error(account):
+    if account is None:
+        return "Account not found."
+    if account.id == session["user_id"]:
+        return "You cannot change your own account here."
+    if account.role not in ("student", "instructor"):
+        return "Only student and instructor accounts can be managed."
+
+
+@admin_bp.route("/accounts")
+def accounts():
+    if session.get("role") != "admin" or not session.get("user_id"):
+        return redirect("/login")
+
+    repo = RepositoryFactory.get_repository("account")
+    query = request.args.get("q", "").strip()
+    return render_accounts(repo, query)
+
+
+@admin_bp.route("/accounts/<int:user_id>/edit", methods=["GET", "POST"])
+def edit_account(user_id):
+    if session.get("role") != "admin" or not session.get("user_id"):
+        return redirect("/login")
+
+    repo = RepositoryFactory.get_repository("account")
+    account = repo.get_by_id(user_id)
+    error = account_error(account)
+    if error:
+        return render_accounts(repo, error=error)
+
+    if request.method == "GET":
+        prepare_account_form()
+        return render_template("admin/edit_account.html", account=account)
+
+    if not valid_account_form():
+        return "Invalid form. Reload the accounts page.", 400
+
+    name = request.form.get("name", "").strip()
+    role = request.form.get("role", "")
+    if not name or len(name) > 100:
+        error = "Name must be between 1 and 100 characters."
+    elif role not in ("student", "instructor"):
+        error = "Select a student or instructor role."
+
+    if error:
+        return render_template("admin/edit_account.html", account=account, error=error)
+
+    repo.update(user_id, name, role)
+    return render_accounts(repo, success="Account updated successfully.")
+
+
+@admin_bp.route("/accounts/<int:user_id>/<action>", methods=["POST"])
+def change_account_status(user_id, action):
+    if session.get("role") != "admin" or not session.get("user_id"):
+        return redirect("/login")
+
+    if not valid_account_form():
+        return "Invalid form. Reload the accounts page.", 400
+
+    repo = RepositoryFactory.get_repository("account")
+    account = repo.get_by_id(user_id)
+    error = account_error(account)
+    if error:
+        return render_accounts(repo, error=error)
+
+    if action == "suspend":
+        repo.set_active(user_id, False)
+        return render_accounts(repo, success="Account suspended.")
+    if action == "reactivate":
+        repo.set_active(user_id, True)
+        return render_accounts(repo, success="Account reactivated.")
+    if action != "delete":
+        return render_accounts(repo, error="Invalid account action.")
+
+    linked = "This account has linked records. Suspend the account instead of deleting it."
+    if repo.has_related_data(user_id):
+        return render_accounts(repo, error=linked)
+
+    try:
+        repo.delete(user_id)
+    except IntegrityError as error:
+        # A record may have been added after the check.
+        if error.errno == 1451:
+            return render_accounts(repo, error=linked)
+        raise
+
+    return render_accounts(repo, success="Account deleted.")
