@@ -1,29 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Regrade Requests{% endblock %}
+{% block title %}Regrade requests{% endblock %}
 {% block content %}
 <h1>Pending Regrade Requests</h1>
+<p class="page-lead">Accept to change the points (the change is saved in the audit log), or reject with a reply.</p>
 
-{% if requests %}
 {% for r in requests %}
-<div class="question">
-    <p><strong>{{ r.quiz_title }}</strong> - {{ r.student_name }}</p>
-    <p>Question: {{ r.question_text }}</p>
-    <p>Current points: {{ r.points_earned }} / {{ r.max_points }}</p>
-    <p>Reason: {{ r.reason }}</p>
+<section class="sheet">
+    <h2>{{ r.quiz_title }} - {{ r.student_name }}</h2>
+    <p><strong>Question:</strong> {{ r.question_text }}</p>
+    <p><strong>Current points:</strong> {{ r.points_earned }} / {{ r.max_points }}</p>
+    <p><strong>Reason:</strong> {{ r.reason }}</p>
 
     <form action="/grading/regrades/{{ r.id }}" method="POST">
         <label for="points{{ r.id }}">New points (if accepted)</label>
         <input type="number" id="points{{ r.id }}" name="new_points" step="0.01" min="0" max="{{ r.max_points }}">
-        <label for="response{{ r.id }}">Response to the student</label>
+        <label for="response{{ r.id }}">Reply to the student</label>
         <textarea id="response{{ r.id }}" name="response" rows="2"></textarea>
-        <button type="submit" name="decision" value="accept">Accept</button>
-        <button type="submit" name="decision" value="reject">Reject</button>
+        <div class="button-row">
+            <button type="submit" name="decision" value="accept">Accept</button>
+            <button type="submit" name="decision" value="reject">Reject</button>
+        </div>
     </form>
-</div>
-{% endfor %}
+</section>
 {% else %}
-<p>No pending requests.</p>
-{% endif %}
-
-<p><a href="/quizzes/dashboard">Back to dashboard</a></p>
+<p class="muted">No pending requests.</p>
+{% endfor %}
 {% endblock %}

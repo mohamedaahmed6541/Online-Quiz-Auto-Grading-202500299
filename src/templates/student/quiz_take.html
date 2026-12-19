@@ -2,10 +2,11 @@
 {% block title %}{{ quiz.title }}{% endblock %}
 {% block content %}
 <h1>{{ quiz.title }}</h1>
+<p class="page-lead">{{ questions|length }} questions. Choose an answer and it is saved straight away.</p>
 
-<div class="quiz-timer">
-    Time left: <strong id="timer" data-seconds="{{ seconds_left }}"></strong>
-    <span id="save-status"></span>
+<div class="quiz-timer" id="quiz-timer">
+    <span><i class="bi bi-stopwatch" aria-hidden="true"></i> Time left <strong id="timer" data-seconds="{{ seconds_left }}"></strong></span>
+    <span id="save-status" aria-live="polite"></span>
     <p class="tab-warning">Leaving this tab during the quiz is recorded.</p>
 </div>
 
@@ -14,9 +15,10 @@
       onsubmit="return confirm('Submit all answers and finish?');">
 
     {% for q in questions %}
-    <div class="question" data-question="{{ q.id }}">
+    <fieldset class="question{% if q.type == 'multi_select' %} multi{% endif %}" data-question="{{ q.id }}">
         <h3>Question {{ loop.index }} ({{ q.points }} points)</h3>
         <p>{{ q.text }}</p>
+        {% if q.type == "multi_select" %}<p class="question-hint">Choose all that apply.</p>{% endif %}
         {% for opt in options[q.id] %}
         <label class="option">
             {% if q.type == "multi_select" %}
@@ -29,13 +31,11 @@
             {{ opt.text }}
         </label>
         {% endfor %}
-    </div>
+    </fieldset>
     {% endfor %}
 
-    <button type="submit">Submit all &amp; Finish</button>
+    <button type="submit"><i class="bi bi-send-check" aria-hidden="true"></i>Submit all &amp; Finish</button>
 </form>
-
-<p><a href="/enrollment/">Back to dashboard</a></p>
 
 <script src="/static/js/timer.js"></script>
 <script src="/static/js/autosave.js"></script>
