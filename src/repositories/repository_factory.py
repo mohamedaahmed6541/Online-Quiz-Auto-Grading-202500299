@@ -2,6 +2,7 @@ from repositories.user_repository import UserRepository
 from repositories.course_repository import CourseRepository
 from repositories.enrollment_repository import EnrollmentRepository
 from repositories.question_repository import QuestionRepository
+from repositories.accommodation_repository import AccommodationRepository
 from repositories.quiz_repository import QuizRepository
 from repositories.attempt_repository import AttemptRepository
 from repositories.answer_repository import AnswerRepository
@@ -19,6 +20,8 @@ class RepositoryFactory:
             return EnrollmentRepository()
         elif entity_type == "question":
             return QuestionRepository()
+        elif entity_type == "accommodation":
+            return AccommodationRepository()
         elif entity_type == "quiz":
             return QuizRepository()
         elif entity_type == "attempt":
