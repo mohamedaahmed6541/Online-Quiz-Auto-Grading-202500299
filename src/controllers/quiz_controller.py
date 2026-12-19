@@ -255,7 +255,14 @@ def publish_quiz(quiz_id):
         )
 
     if not quiz.is_published:
-        repo.publish_draft(quiz.id)
+        published = repo.publish_draft(quiz.id)
+        if published:
+            alerts = RepositoryFactory.get_repository("notification")
+            alerts.create_for_course(
+                quiz.course_id,
+                f"New quiz published: {quiz.title}",
+                "quiz_published"
+            )
 
     quiz.is_published = True
 

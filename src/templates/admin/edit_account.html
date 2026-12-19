@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit Account</title>
+</head>
+<body>
+    <h1>Edit Account</h1>
+    <p>{{ account.email }}</p>
+    {% if error %}<p role="alert" style="color: red;">{{ error }}</p>{% endif %}
+
+    <form method="POST" action="/admin/accounts/{{ account.id }}/edit">
+        <input type="hidden" name="token" value="{{ session['account_token'] }}">
+        <label for="name">Name</label>
+        <input id="name" name="name" maxlength="100" required
+               value="{{ request.form.get('name', account.name) }}">
+        <p>
+            <label for="role">Role</label>
+            <select id="role" name="role" required>
+                {% for role in ("student", "instructor") %}
+                    <option value="{{ role }}"
+                        {% if request.form.get('role', account.role) == role %}selected{% endif %}>
+                        {{ role|title }}
+                    </option>
+                {% endfor %}
+            </select>
+        </p>
+        <button type="submit">Save changes</button>
+        <a href="/admin/accounts">Cancel</a>
+    </form>
+</body>
+</html>
