@@ -1,26 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Register{% endblock %}
-{% block content %}
-<h1>Create Account</h1>
+{% block title %}Create account{% endblock %}
+{% block auth_content %}
+<h1>Create account</h1>
+<p class="page-lead">Students join courses with a code from their instructor.</p>
 
 <form action="/register" method="POST">
     <label for="name">Full name</label>
-    <input type="text" id="name" name="name" value="{{ name or '' }}" required>
+    <input type="text" id="name" name="name" value="{{ name or '' }}" autocomplete="name" required>
 
     <label for="email">Email</label>
-    <input type="email" id="email" name="email" value="{{ email or '' }}" required>
+    <input type="email" id="email" name="email" value="{{ email or '' }}" autocomplete="email" required>
 
     <label for="password">Password (at least 6 characters)</label>
-    <input type="password" id="password" name="password" minlength="6" required>
+    <input type="password" id="password" name="password" minlength="6" autocomplete="new-password" required>
 
-    <label for="role">Role</label>
+    <label for="role">I am a</label>
     <select id="role" name="role">
         <option value="student">Student</option>
         <option value="instructor">Instructor</option>
     </select>
 
-    <button type="submit">Register</button>
+    <button type="submit">Create account</button>
 </form>
 
-<p>Already have an account? <a href="/login">Login</a></p>
+<p>Already have an account? <a href="/login">Log in</a></p>
 {% endblock %}

@@ -3,8 +3,8 @@
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}">
 <style>
-    .bar-track { width: 100%; max-width: 360px; background: #eeeeee; height: 18px; }
-    .bar-fill { height: 100%; background: #315eaa; }
+    .bar-track { width: 100%; max-width: 360px; background: var(--rule); height: 14px; border-radius: 7px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--blue); }
     .table-wrap { overflow-x: auto; max-width: 100%; }
     td, th { padding: 6px; text-align: left; }
 </style>
@@ -12,9 +12,9 @@
 {% block content %}
     <h1>Results: {{ quiz.title }}</h1>
 {% if not error %}
-    <div class="no-print">
-        <a href="/analytics/{{ quiz.id }}/csv">Export CSV</a>
-        <button type="button" onclick="window.print()">Print Results</button>
+    <div class="button-row no-print">
+        <a class="btn btn-quiet" href="/analytics/{{ quiz.id }}/csv"><i class="bi bi-download" aria-hidden="true"></i>Export CSV</a>
+        <button type="button" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i>Print Results</button>
     </div>
     <p>Best graded attempt per student. Pass threshold: {{ pass_percent }}%.</p>
 

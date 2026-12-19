@@ -340,3 +340,19 @@ def test_result_page_can_be_printed(db_client):
     assert b"Print Grades" in page.data
     assert b"print.css" in page.data
 
+
+def test_sidebar_shows_unread_notification_count(db_client):
+    student_id = add_user("Ali", "ali@test.com", "student")
+    BaseRepository().execute(
+        "INSERT INTO notifications (user_id, message, type) VALUES (%s, 'New quiz published: Week 1 Quiz', 'quiz_published')",
+        (student_id,)
+    )
+    login(db_client, "ali@test.com")
+
+    page = db_client.get("/enrollment/")
+    assert b'class="nav-count"' in page.data
+
+    db_client.get("/notifications/")
+    page = db_client.get("/enrollment/")
+    assert b'class="nav-count"' not in page.data
+

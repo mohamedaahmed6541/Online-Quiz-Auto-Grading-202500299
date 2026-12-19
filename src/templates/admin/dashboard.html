@@ -2,88 +2,56 @@
 {% block title %}Admin Dashboard{% endblock %}
 {% block content %}
 <h1>Admin Dashboard</h1>
+<p class="page-lead">Welcome, {{ session["name"] }}. Create courses and assign each one to an instructor.</p>
 
-    <p>Welcome, {{ session["name"] }}</p>
+<div class="sheet-grid">
+    <section class="sheet">
+        <h2>Create Course</h2>
+        <form method="POST" action="/admin/courses/create">
+            <label for="title">Course title</label>
+            <input class="form-control" type="text" id="title" name="title" maxlength="150" required>
 
-    <a href="/admin/accounts">Manage Accounts</a> |
-    <a href="/logout">Logout</a>
+            <label for="code">Course code</label>
+            <input class="form-control" type="text" id="code" name="code" maxlength="20" required>
 
-    <hr>
+            <label for="instructor_id">Assign instructor</label>
+            <select class="form-select" id="instructor_id" name="instructor_id" required>
+                <option value="">Select instructor</option>
+                {% for instructor in instructors %}
+                <option value="{{ instructor.id }}">{{ instructor.name }}</option>
+                {% endfor %}
+            </select>
 
-    <h2>Create Course</h2>
+            <button class="btn btn-primary" type="submit">Create Course</button>
+        </form>
+    </section>
 
-    
+    <section class="sheet">
+        <h2>Accounts</h2>
+        <p>Search, edit, suspend or delete student and instructor accounts.</p>
+        <a class="btn btn-quiet" href="/admin/accounts"><i class="bi bi-people" aria-hidden="true"></i>Manage Accounts</a>
+    </section>
+</div>
 
-    
-
-    <form method="POST" action="/admin/courses/create">
-
-        <label>Course Title:</label>
-        <br>
-        <input class="form-control" type="text" name="title" maxlength="150" required>
-
-        <br><br>
-
-        <label>Course Code:</label>
-        <br>
-        <input class="form-control" type="text" name="code" maxlength="20" required>
-
-        <br><br>
-
-        <label>Assign Instructor:</label>
-        <br>
-
-        <select class="form-select" name="instructor_id" required>
-
-            <option value="">Select Instructor</option>
-
-            {% for instructor in instructors %}
-                <option value="{{ instructor.id }}">
-                    {{ instructor.name }}
-                </option>
-            {% endfor %}
-
-        </select>
-
-        <br><br>
-
-        <button class="btn btn-primary" type="submit">Create Course</button>
-
-    </form>
-
-    <hr>
-
-    <h2>All Courses</h2>
-
-    {% if courses %}
-
-        <table class="table table-bordered mobile-table">
-
-            <tr>
-                <th>ID</th>
-                <th>Course Title</th>
-                <th>Course Code</th>
-                <th>Instructor</th>
-            </tr>
-
-            {% for course in courses %}
-
-                <tr>
-                    <td data-label="ID">{{ course.id }}</td>
-                    <td data-label="Course Title">{{ course.title }}</td>
-                    <td data-label="Course Code">{{ course.code }}</td>
-                    <td data-label="Instructor">
-                        {{ instructor_names.get(course.instructor_id, "Not Assigned") }}
-                    </td>
-                </tr>
-
-            {% endfor %}
-
-        </table>
-
-    {% else %}
-
-        <p>No courses available.</p>
-
-    {% endif %}
+<h2>All Courses</h2>
+{% if courses %}
+<table class="mobile-table">
+    <tr>
+        <th>ID</th>
+        <th>Course Title</th>
+        <th>Course Code</th>
+        <th>Instructor</th>
+    </tr>
+    {% for course in courses %}
+    <tr>
+        <td data-label="ID">{{ course.id }}</td>
+        <td data-label="Course Title">{{ course.title }}</td>
+        <td data-label="Course Code"><strong>{{ course.code }}</strong></td>
+        <td data-label="Instructor">{{ instructor_names.get(course.instructor_id, "Not Assigned") }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p class="muted">No courses yet. Create the first one above.</p>
+{% endif %}
 {% endblock %}

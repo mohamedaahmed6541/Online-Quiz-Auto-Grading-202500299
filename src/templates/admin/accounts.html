@@ -2,43 +2,49 @@
 {% block title %}Manage Accounts{% endblock %}
 {% block content %}
 <h1>Manage Accounts</h1>
+<p class="page-lead">Suspend an account to block sign-in without losing its quiz history.</p>
 
-<form method="GET" action="/admin/accounts">
+<form class="search-bar" method="GET" action="/admin/accounts">
     <label for="q">Search by name or email</label>
-    <input type="search" id="q" name="q" value="{{ query }}">
-    <button type="submit">Search</button>
-    <a href="/admin/accounts">Show all</a>
+    <div class="button-row">
+        <input type="search" id="q" name="q" value="{{ query }}">
+        <button type="submit"><i class="bi bi-search" aria-hidden="true"></i>Search</button>
+        <a class="btn btn-quiet" href="/admin/accounts">Show all</a>
+    </div>
 </form>
 
 {% for account in accounts %}
-    <article>
+<article class="account-row">
+    <div>
         <h2>{{ account.name }}</h2>
-        <p>{{ account.email }} | {{ account.role|title }} |
-            {{ "Active" if account.is_active else "Suspended" }}
-        </p>
-
+        <p>{{ account.email }}</p>
+        <span class="tag">{{ account.role|title }}</span>
+        <span class="tag {{ 'tag-open' if account.is_active else 'tag-draft' }}">{{ "Active" if account.is_active else "Suspended" }}</span>
+    </div>
+    <div>
         {% if account.id == session["user_id"] %}
-            <p>Your account</p>
+        <p class="muted">Your account</p>
         {% elif account.role in ("student", "instructor") %}
-            <a href="/admin/accounts/{{ account.id }}/edit">Edit</a>
+        <div class="button-row">
+            <a class="btn btn-quiet" href="/admin/accounts/{{ account.id }}/edit">Edit</a>
             {% set action = "suspend" if account.is_active else "reactivate" %}
-            <form method="POST" style="display: inline;"
-                  action="/admin/accounts/{{ account.id }}/{{ action }}">
+            <form method="POST" action="/admin/accounts/{{ account.id }}/{{ action }}">
                 <input type="hidden" name="token" value="{{ session['account_token'] }}">
-                <button type="submit">{{ action|title }}</button>
+                <button type="submit" class="btn-quiet">{{ action|title }}</button>
             </form>
-            <details>
-                <summary>Delete account</summary>
-                <p>Permanently delete {{ account.email }}? This cannot be undone.</p>
-                <form method="POST" action="/admin/accounts/{{ account.id }}/delete">
-                    <input type="hidden" name="token" value="{{ session['account_token'] }}">
-                    <button type="submit">Confirm deletion</button>
-                </form>
-            </details>
+        </div>
+        <details>
+            <summary>Delete account</summary>
+            <p>Permanently delete {{ account.email }}? This cannot be undone.</p>
+            <form method="POST" action="/admin/accounts/{{ account.id }}/delete">
+                <input type="hidden" name="token" value="{{ session['account_token'] }}">
+                <button type="submit" class="btn-danger-line">Confirm deletion</button>
+            </form>
+        </details>
         {% endif %}
-    </article>
-    <hr>
+    </div>
+</article>
 {% else %}
-    <p>No matching accounts.</p>
+<p class="muted">No matching accounts.</p>
 {% endfor %}
 {% endblock %}

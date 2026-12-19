@@ -1,7 +1,8 @@
 import os
-from flask import Flask
+from flask import Flask, render_template, session
 from config import config_by_name
 from core.db_singleton import DatabaseConnection
+from repositories.repository_factory import RepositoryFactory
 from controllers.auth_controller import auth_bp
 from controllers.quiz_controller import quiz_bp
 from controllers.accommodation_controller import accommodation_bp
@@ -35,12 +36,17 @@ def create_app(config_name="development"):
 
     register_blueprints(app)
 
+    @app.context_processor
+    def notification_count():
+        # Every page gets unread_count, so the sidebar can show the red badge.
+        if "user_id" not in session or DatabaseConnection().get_connection() is None:
+            return {"unread_count": 0}
+        repo = RepositoryFactory.get_repository("notification")
+        return {"unread_count": repo.count_unread(session["user_id"])}
+
     @app.route("/")
     def home():
-        return """
-        <h1>Online Quiz &amp; Auto-Grading System</h1>
-        <p><a href='/login'>Login</a> | <a href='/register'>Register</a></p>
-        """
+        return render_template("home.html")
 
     return app
 

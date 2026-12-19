@@ -6,6 +6,10 @@ function showTime() {
     const seconds = secondsLeft % 60;
     timer.textContent = minutes + ":" + String(seconds).padStart(2, "0");
 
+    if (secondsLeft <= 60) {
+        document.getElementById("quiz-timer").classList.add("timer-low");
+    }
+
     if (secondsLeft <= 0) {
         timer.textContent = "Time is up - submitting...";
         document.getElementById("quiz-form").submit();
