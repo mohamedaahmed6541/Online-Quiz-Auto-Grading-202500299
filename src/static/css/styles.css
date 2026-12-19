@@ -89,6 +89,19 @@ a:hover { color: var(--blue-dark); }
 .quiz-sidebar a.nav-item:hover { background: #22325a; color: white; }
 .quiz-sidebar a.nav-item.active { background: white; color: var(--ink); font-weight: 600; }
 .quiz-sidebar .nav-bottom { margin-top: auto; }
+.nav-count {
+    margin-left: auto;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 11px;
+    background: var(--red);
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+}
 .quiz-sidebar .bi { font-size: 1.1rem; }
 
 .quiz-main { min-width: 0; width: 100%; max-width: 1080px; padding: 32px 40px; overflow-wrap: anywhere; }

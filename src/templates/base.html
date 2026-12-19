@@ -18,9 +18,10 @@
     {% set role = session.get("role") %}
     {% set path = request.path %}
 
-    {% macro nav(href, icon, label, active) %}
+    {% macro nav(href, icon, label, active, count=0) %}
         <a class="nav-item{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>
             <i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}
+            {% if count %}<span class="nav-count" aria-label="{{ count }} unread">{{ count }}</span>{% endif %}
         </a>
     {% endmacro %}
 
@@ -64,7 +65,7 @@
                     {{ nav("/admin/dashboard", "building", "Courses", path == "/admin/dashboard") }}
                     {{ nav("/admin/accounts", "people", "Accounts", path.startswith("/admin/accounts")) }}
                 {% endif %}
-                {{ nav("/notifications/", "bell", "Notifications", path.startswith("/notifications")) }}
+                {{ nav("/notifications/", "bell-fill" if unread_count else "bell", "Notifications", path.startswith("/notifications"), unread_count) }}
                 <div class="nav-bottom">
                     {{ nav("/logout", "box-arrow-left", "Log out", false) }}
                 </div>
