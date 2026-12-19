@@ -7,6 +7,10 @@
 
     <a href="/questions/">Question Bank</a>
     |
+    <a href="/accommodations/">Accommodations</a>
+    |
+    <a href="/grading/regrades">Regrade Requests</a>
+    |
     <a href="/logout">Logout</a>
 
     
@@ -108,11 +112,10 @@
         {% for quiz in quizzes %}
 
         <tr>
-            <td data-label="Title">{{ quiz.title }}</td>
+            <td data-label="Title">{{ quiz.title }} <a href="/analytics/{{ quiz.id }}">Results</a></td>
             <td data-label="Duration">{{ quiz.duration_minutes }}</td>
             <td data-label="Start Time">{{ quiz.start_time }}</td>
             <td data-label="End Time">{{ quiz.end_time }}</td>
-
             <td data-label="Status">
                 {% if quiz.is_published %}
                     Published
@@ -125,6 +128,7 @@
                 <a href="/quizzes/{{ quiz.id }}/builder">
                     Open Quiz
                 </a>
+                <a href="/accommodations/?quiz_id={{ quiz.id }}">Accommodations</a>
             </td>
         </tr>
 
