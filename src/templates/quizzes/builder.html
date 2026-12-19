@@ -1,12 +1,7 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Quiz Builder</title>
-</head>
-<body>
-
-    <h1>Quiz Builder - {{ quiz.title }}</h1>
+{% extends "base.html" %}
+{% block title %}Quiz Builder{% endblock %}
+{% block content %}
+<h1>Quiz Builder - {{ quiz.title }}</h1>
 
     <a href="/quizzes/dashboard">Dashboard</a>
     |
@@ -23,13 +18,9 @@
         {% endif %}
     </p>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
+    
 
-    {% if success %}
-        <p style="color: green;">{{ success }}</p>
-    {% endif %}
+    
 
     <hr>
 
@@ -40,7 +31,7 @@
         <form method="POST"
               action="/quizzes/{{ quiz.id }}/add">
 
-            <select name="question_id" required>
+            <select class="form-select" name="question_id" required>
 
                 {% for question in available %}
                     <option value="{{ question.id }}">
@@ -51,7 +42,7 @@
 
             </select>
 
-            <button type="submit">Add Question</button>
+            <button class="btn btn-primary" type="submit">Add Question</button>
 
         </form>
 
@@ -64,17 +55,17 @@
 
             <label>Number of Questions:</label>
 
-            <input type="number" name="count"
+            <input class="form-control" type="number" name="count"
                    min="1" value="1" required>
 
             <br><br>
 
             <label>Topic (Optional):</label>
-            <input type="text" name="topic">
+            <input class="form-control" type="text" name="topic">
 
             <br><br>
 
-            <button type="submit">
+            <button class="btn btn-primary" type="submit">
                 Add Random Questions
             </button>
 
@@ -110,11 +101,9 @@
         <form method="POST"
               action="/quizzes/{{ quiz.id }}/publish">
 
-            <button type="submit">Publish Quiz</button>
+            <button class="btn btn-primary" type="submit">Publish Quiz</button>
 
         </form>
 
     {% endif %}
-
-</body>
-</html>
+{% endblock %}
