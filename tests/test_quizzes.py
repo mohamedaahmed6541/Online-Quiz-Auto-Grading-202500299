@@ -315,6 +315,8 @@ def test_publish_empty_quiz(mock_factory, client, monkeypatch):
     assert b"Cannot publish an empty quiz." in response.data
 
     quiz_repo.publish_draft.assert_not_called()
+    alerts = mock_factory.get_repository("notification")
+    alerts.create_for_course.assert_not_called()
 
 
 @patch("controllers.quiz_controller.RepositoryFactory")
@@ -334,6 +336,44 @@ def test_publish_quiz(mock_factory, client, monkeypatch):
     assert b"Quiz published successfully." in response.data
 
     quiz_repo.publish_draft.assert_called_once_with(1)
+
+
+@patch("controllers.quiz_controller.RepositoryFactory")
+def test_publish_notifies_course_once(mock_factory, client, monkeypatch):
+    login_as_instructor(client, monkeypatch)
+    course_repo, quiz_repo, question_repo = prepare_repositories(mock_factory)
+    quiz_repo.get_by_id.return_value.course_id = 9
+    course_repo.get_by_id.return_value.id = 9
+    question = question_repo.get_by_id.return_value
+    question.course_id = 9
+    quiz_repo.list_linked_questions.return_value = [question]
+    alerts = mock_factory.get_repository("notification")
+
+    client.post("/quizzes/1/publish")
+    client.post("/quizzes/1/publish")
+
+    quiz_repo.publish_draft.assert_called_once_with(1)
+    alerts.create_for_course.assert_called_once_with(
+        9, "New quiz published: Test Quiz", "quiz_published"
+    )
+
+
+@patch("controllers.quiz_controller.RepositoryFactory")
+def test_no_notification_if_another_request_published(
+    mock_factory, client, monkeypatch
+):
+    login_as_instructor(client, monkeypatch)
+    _, quiz_repo, question_repo = prepare_repositories(mock_factory)
+    quiz_repo.list_linked_questions.return_value = [
+        question_repo.get_by_id.return_value
+    ]
+    quiz_repo.publish_draft.return_value = False
+    alerts = mock_factory.get_repository("notification")
+
+    client.post("/quizzes/1/publish")
+
+    quiz_repo.publish_draft.assert_called_once_with(1)
+    alerts.create_for_course.assert_not_called()
 
 
 @patch("controllers.quiz_controller.RepositoryFactory")
