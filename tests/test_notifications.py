@@ -114,14 +114,18 @@ def test_head_does_not_mark_notifications_read(factory, client):
     factory.get_repository.return_value.mark_all_read.assert_not_called()
 
 
-@patch("repositories.quiz_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_publish_draft_checks_for_a_state_change(mock_db):
     repo = RepositoryFactory.get_repository("quiz")
     cursor = repo.db.cursor.return_value
+
     cursor.rowcount = 1
     assert repo.publish_draft(7) is True
-    sql, params = cursor.execute.call_args.args
-    assert "WHERE id = %s AND is_published = FALSE" in sql
-    assert params == (7,)
+    update_sql, update_params = cursor.execute.call_args.args
+    assert "UPDATE quizzes" in update_sql
+    assert "WHERE id = %s AND is_published = FALSE" in update_sql
+    assert update_params == (7,)
+    cursor.close.assert_called()
+
     cursor.rowcount = 0
     assert repo.publish_draft(7) is False

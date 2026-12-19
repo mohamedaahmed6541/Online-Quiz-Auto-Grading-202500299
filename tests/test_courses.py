@@ -42,6 +42,7 @@ def prepare_repository(mock_factory):
         )
     ]
 
+    repo.code_exists.return_value = False
     repo.create.return_value = 2
 
     mock_factory.get_repository.return_value = repo
@@ -63,14 +64,14 @@ def test_course_creation():
     assert course.instructor_id == 2
 
 
-@patch("repositories.course_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_factory_returns_course_repo(mock_db):
     repo = RepositoryFactory.get_repository("course")
 
     assert isinstance(repo, CourseRepository)
 
 
-@patch("repositories.course_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_get_instructors(mock_db):
     fake_conn = MagicMock()
     fake_cursor = MagicMock()
@@ -100,7 +101,7 @@ def test_get_instructors(mock_db):
     assert instructors[0].role == "instructor"
 
 
-@patch("repositories.course_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_create_course_repository(mock_db):
     fake_conn = MagicMock()
     fake_cursor = MagicMock()
@@ -197,6 +198,7 @@ def test_duplicate_course_code(mock_factory, client, monkeypatch):
     login_as_admin(client, monkeypatch)
 
     repo = prepare_repository(mock_factory)
+    repo.code_exists.return_value = True
 
     response = client.post(
         "/admin/courses/create",

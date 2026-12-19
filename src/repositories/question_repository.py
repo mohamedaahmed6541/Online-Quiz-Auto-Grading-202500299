@@ -1,94 +1,49 @@
-﻿from core.db_singleton import DatabaseConnection
 from models.question import Question, Option
+from repositories.base_repository import BaseRepository
 
 
-class QuestionRepository:
-    def __init__(self):
-        self.db = DatabaseConnection().get_connection()
-
+class QuestionRepository(BaseRepository):
     def get_by_id(self, id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-
-        cursor.execute(
-            "SELECT * FROM questions WHERE id = %s",
-            (id,)
-        )
-
-        row = cursor.fetchone()
-        cursor.close()
-
+        row = self.fetch_one("SELECT * FROM questions WHERE id = %s", (id,))
         return Question(**row) if row else None
 
     def get_by_course(self, course_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-
-        cursor.execute(
-            "SELECT * FROM questions WHERE course_id = %s",
-            (course_id,)
+        rows = self.fetch_all(
+            "SELECT * FROM questions WHERE course_id = %s", (course_id,)
         )
-
-        rows = cursor.fetchall()
-        cursor.close()
-
         return [Question(**row) for row in rows]
 
     def get_options(self, question_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-
-        cursor.execute(
-            "SELECT * FROM options WHERE question_id = %s",
-            (question_id,)
+        rows = self.fetch_all(
+            "SELECT * FROM options WHERE question_id = %s", (question_id,)
         )
-
-        rows = cursor.fetchall()
-        cursor.close()
-
         return [Option(**row) for row in rows]
 
     def create(self, course_id, text, type, difficulty,
                topic, points, explanation, options):
-
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-
-        cursor.execute(
+        question_id = self.execute(
             """
             INSERT INTO questions
             (course_id, text, type, difficulty,
              topic, points, explanation)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
             """,
-            (course_id, text, type, difficulty,
-             topic, points, explanation)
+            (course_id, text, type, difficulty, topic, points, explanation)
         )
-
-        question_id = cursor.lastrowid
-
         for option in options:
-            cursor.execute(
+            self.execute(
                 """
-                INSERT INTO options
-                (question_id, text, is_correct)
+                INSERT INTO options (question_id, text, is_correct)
                 VALUES (%s, %s, %s)
                 """,
-                (
-                    question_id,
-                    option["text"],
-                    option["is_correct"]
-                )
+                (question_id, option["text"], option["is_correct"])
             )
-
-        cursor.close()
         return question_id
 
     def delete(self, id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-
-        cursor.execute(
-            "DELETE FROM questions WHERE id = %s",
-            (id,)
-        )
-
-        deleted = cursor.rowcount > 0
-        cursor.close()
-
-        return deleted
+        cursor = self.db.cursor()
+        try:
+            cursor.execute("DELETE FROM questions WHERE id = %s", (id,))
+            return cursor.rowcount > 0
+        finally:
+            cursor.close()

@@ -1,6 +1,5 @@
 from secrets import token_urlsafe
 from flask import Blueprint, render_template, request, session, redirect
-from mysql.connector import IntegrityError
 from repositories.repository_factory import RepositoryFactory
 
 
@@ -97,25 +96,11 @@ def create_course():
             error="Invalid instructor."
         )
 
-    courses = repo.get_all()
+    if repo.code_exists(code):
+        return render_dashboard(repo, error="Course code already exists.")
 
-    for course in courses:
-        if course.code.upper() == code:
-            return render_dashboard(
-                repo,
-                error="Course code already exists."
-            )
-
-    try:
-        repo.create(title, code, instructor_id)
-
-    except IntegrityError as error:
-        if error.errno == 1062:
-            return render_dashboard(
-                repo,
-                error="Course code already exists."
-            )
-        raise
+    if repo.create(title, code, instructor_id) is None:
+        return render_dashboard(repo, error="Course code already exists.")
 
     return render_dashboard(
         repo,
@@ -221,12 +206,8 @@ def change_account_status(user_id, action):
     if repo.has_related_data(user_id):
         return render_accounts(repo, error=linked)
 
-    try:
-        repo.delete(user_id)
-    except IntegrityError as error:
-        # A record may have been added after the check.
-        if error.errno == 1451:
-            return render_accounts(repo, error=linked)
-        raise
+    # delete() returns False when a record was added after the check.
+    if not repo.delete(user_id):
+        return render_accounts(repo, error=linked)
 
     return render_accounts(repo, success="Account deleted.")

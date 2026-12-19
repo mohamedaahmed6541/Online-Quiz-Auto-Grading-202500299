@@ -1,3 +1,4 @@
+from mysql.connector import IntegrityError
 from models.user import User
 from repositories.base_repository import BaseRepository
 
@@ -57,7 +58,13 @@ class AccountRepository(BaseRepository):
         return bool(row["linked"])
 
     def delete(self, user_id):
-        self.execute(
-            "DELETE FROM users WHERE id = %s AND role IN ('student', 'instructor')",
-            (user_id,)
-        )
+        try:
+            self.execute(
+                "DELETE FROM users WHERE id = %s AND role IN ('student', 'instructor')",
+                (user_id,)
+            )
+        except IntegrityError as error:
+            if error.errno == 1451:
+                return False
+            raise
+        return True

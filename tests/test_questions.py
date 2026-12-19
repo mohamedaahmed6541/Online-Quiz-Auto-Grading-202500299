@@ -80,14 +80,14 @@ def test_option_hides_correct_answer():
     assert option.to_dict(True)["is_correct"] is True
 
 
-@patch("repositories.question_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_factory_returns_question_repo(mock_db):
     repo = RepositoryFactory.get_repository("question")
 
     assert isinstance(repo, QuestionRepository)
 
 
-@patch("repositories.question_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_get_question_by_id(mock_db):
     connection = MagicMock()
     cursor = MagicMock()

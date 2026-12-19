@@ -190,7 +190,7 @@ def test_delete_refuses_linked_account(factory, client):
 @patch("controllers.admin_controller.RepositoryFactory")
 def test_foreign_key_added_during_delete(factory, client):
     repo = prepare_admin(client, factory)
-    repo.delete.side_effect = IntegrityError(errno=1451)
+    repo.delete.return_value = False
     page = client.post("/admin/accounts/3/delete", data={"token": "test-token"})
     assert b"Suspend the account instead" in page.data
 
@@ -205,3 +205,31 @@ def test_writes_need_valid_form_token(factory, client):
     repo.update.assert_not_called()
     repo.set_active.assert_not_called()
     repo.delete.assert_not_called()
+
+
+@patch("repositories.base_repository.DatabaseConnection")
+def test_account_delete_returns_true_when_deleted(mock_db):
+    from repositories.account_repository import AccountRepository
+    cursor = mock_db.return_value.get_connection.return_value.cursor.return_value
+    assert AccountRepository().delete(3) is True
+    sql, params = cursor.execute.call_args.args
+    assert "DELETE FROM users WHERE id = %s AND role IN" in sql
+    assert params == (3,)
+
+
+@patch("repositories.base_repository.DatabaseConnection")
+def test_account_delete_returns_false_for_linked_records(mock_db):
+    from repositories.account_repository import AccountRepository
+    cursor = mock_db.return_value.get_connection.return_value.cursor.return_value
+    cursor.execute.side_effect = IntegrityError(errno=1451)
+    assert AccountRepository().delete(3) is False
+
+
+@patch("repositories.base_repository.DatabaseConnection")
+def test_account_delete_does_not_swallow_other_errors(mock_db):
+    import pytest
+    from repositories.account_repository import AccountRepository
+    cursor = mock_db.return_value.get_connection.return_value.cursor.return_value
+    cursor.execute.side_effect = IntegrityError(errno=1062)
+    with pytest.raises(IntegrityError):
+        AccountRepository().delete(3)
