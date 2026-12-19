@@ -2,15 +2,19 @@
 {% block title %}My Notifications{% endblock %}
 {% block content %}
 <h1>My Notifications</h1>
+<p class="page-lead">Quiz announcements and regrade decisions.</p>
 
-<ul>
+<ul class="notice-list">
     {% for notification in notifications %}
-        <li>
+    <li{% if not notification.is_read %} class="unread"{% endif %}>
+        <i class="bi bi-{{ 'pencil-square' if notification.type == 'regrade_resolved' else 'megaphone' }}" aria-hidden="true"></i>
+        <div>
             {{ notification.message }}
             <small>{{ notification.created_at }}</small>
-        </li>
+        </div>
+    </li>
     {% else %}
-        <li>No notifications yet.</li>
+    <li>No notifications yet.</li>
     {% endfor %}
 </ul>
 {% endblock %}

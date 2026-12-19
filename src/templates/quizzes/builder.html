@@ -2,108 +2,56 @@
 {% block title %}Quiz Builder{% endblock %}
 {% block content %}
 <h1>Quiz Builder - {{ quiz.title }}</h1>
+<p class="page-lead">
+    {{ quiz.duration_minutes }} minutes.
+    Status:
+    {% if quiz.is_published %}<span class="tag tag-open">Published</span>{% else %}<span class="tag tag-draft">Draft</span>{% endif %}
+</p>
 
-    <a href="/quizzes/dashboard">Dashboard</a>
-    |
-    <a href="/logout">Logout</a>
-
-    <p>Duration: {{ quiz.duration_minutes }} minutes</p>
-
-    <p>
-        Status:
-        {% if quiz.is_published %}
-            Published
-        {% else %}
-            Draft
-        {% endif %}
-    </p>
-
-    
-
-    
-
-    <hr>
-
-    {% if not quiz.is_published %}
-
+{% if not quiz.is_published %}
+<div class="sheet-grid">
+    <section class="sheet">
         <h2>Add Questions Manually</h2>
-
-        <form method="POST"
-              action="/quizzes/{{ quiz.id }}/add">
-
-            <select class="form-select" name="question_id" required>
-
+        <form method="POST" action="/quizzes/{{ quiz.id }}/add">
+            <label for="question_id">Question from the bank</label>
+            <select class="form-select" id="question_id" name="question_id" required>
                 {% for question in available %}
-                    <option value="{{ question.id }}">
-                        {{ question.text }}
-                        ({{ question.points }} points)
-                    </option>
+                <option value="{{ question.id }}">{{ question.text }} ({{ question.points }} points)</option>
                 {% endfor %}
-
             </select>
-
             <button class="btn btn-primary" type="submit">Add Question</button>
-
         </form>
+    </section>
 
-        <hr>
-
+    <section class="sheet">
         <h2>Add Random Questions</h2>
-
-        <form method="POST"
-              action="/quizzes/{{ quiz.id }}/random">
-
-            <label>Number of Questions:</label>
-
-            <input class="form-control" type="number" name="count"
-                   min="1" value="1" required>
-
-            <br><br>
-
-            <label>Topic (Optional):</label>
-            <input class="form-control" type="text" name="topic">
-
-            <br><br>
-
-            <button class="btn btn-primary" type="submit">
-                Add Random Questions
-            </button>
-
+        <form method="POST" action="/quizzes/{{ quiz.id }}/random">
+            <label for="count">Number of questions</label>
+            <input class="form-control" type="number" id="count" name="count" min="1" value="1" required>
+            <label for="topic">Topic (optional)</label>
+            <input class="form-control" type="text" id="topic" name="topic">
+            <button class="btn btn-primary" type="submit">Add Random Questions</button>
         </form>
+    </section>
+</div>
+{% endif %}
 
-    {% endif %}
-
-    <hr>
-
+<section class="sheet">
     <h2>Selected Questions ({{ selected|length }})</h2>
-
     <ol>
-
         {% for question in selected %}
-
-            <li>
-                {{ question.text }}
-                - {{ question.points }} points
-            </li>
-
+        <li>{{ question.text }} - {{ question.points }} points</li>
         {% else %}
-
-            <li>No questions added yet.</li>
-
+        <li class="muted">No questions added yet.</li>
         {% endfor %}
-
     </ol>
 
-    <hr>
-
     {% if not quiz.is_published %}
-
-        <form method="POST"
-              action="/quizzes/{{ quiz.id }}/publish">
-
-            <button class="btn btn-primary" type="submit">Publish Quiz</button>
-
-        </form>
-
+    <form method="POST" action="/quizzes/{{ quiz.id }}/publish">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-megaphone" aria-hidden="true"></i>Publish Quiz</button>
+    </form>
     {% endif %}
+</section>
+
+<p><a href="/quizzes/dashboard">Back to dashboard</a></p>
 {% endblock %}

@@ -2,137 +2,85 @@
 {% block title %}Instructor Dashboard{% endblock %}
 {% block content %}
 <h1>Instructor Dashboard</h1>
+<p class="page-lead">Welcome, {{ session["name"] }}. Build quizzes from your question banks and publish them when they are ready.</p>
 
-    <p>Welcome, {{ session["name"] }}</p>
-
-    <a href="/questions/">Question Bank</a>
-    |
-    <a href="/accommodations/">Accommodations</a>
-    |
-    <a href="/grading/regrades">Regrade Requests</a>
-    |
-    <a href="/logout">Logout</a>
-
-    
-
-    
-
-    <hr>
-
-    <h2>My Courses</h2>
-
-    {% for course in courses %}
-        <p>
-            {{ course.title }} ({{ course.code }})
-            <a href="/questions/course/{{ course.id }}">
-                Manage Questions
-            </a>
-        </p>
+<h2>My Quizzes</h2>
+<table class="mobile-table">
+    <tr>
+        <th>Title</th>
+        <th>Duration</th>
+        <th>Start Time</th>
+        <th>End Time</th>
+        <th>Status</th>
+        <th>Action</th>
+    </tr>
+    {% for quiz in quizzes %}
+    <tr>
+        <td data-label="Title"><strong>{{ quiz.title }}</strong></td>
+        <td data-label="Duration">{{ quiz.duration_minutes }} min</td>
+        <td data-label="Start Time">{{ quiz.start_time }}</td>
+        <td data-label="End Time">{{ quiz.end_time }}</td>
+        <td data-label="Status">
+            {% if quiz.is_published %}
+            <span class="tag tag-open">Published</span>
+            {% else %}
+            <span class="tag tag-draft">Draft</span>
+            {% endif %}
+        </td>
+        <td data-label="Action">
+            <a href="/quizzes/{{ quiz.id }}/builder">Open Quiz</a><br>
+            <a href="/analytics/{{ quiz.id }}">Results</a><br>
+            <a href="/accommodations/?quiz_id={{ quiz.id }}">Accommodations</a>
+        </td>
+    </tr>
     {% else %}
-        <p>No courses assigned to you.</p>
+    <tr><td colspan="6" class="muted">No quizzes yet. Create one below.</td></tr>
     {% endfor %}
+</table>
 
-    <hr>
+<div class="sheet-grid">
+    <section class="sheet">
+        <h2>Create Quiz</h2>
+        <form method="POST" action="/quizzes/create">
+            <label for="course_id">Course</label>
+            <select class="form-select" id="course_id" name="course_id" required>
+                {% for course in courses %}
+                <option value="{{ course.id }}">{{ course.title }}</option>
+                {% endfor %}
+            </select>
 
-    <h2>Create Quiz</h2>
+            <label for="title">Quiz title</label>
+            <input class="form-control" type="text" id="title" name="title" maxlength="150" required>
 
-    <form method="POST" action="/quizzes/create">
+            <label for="duration_minutes">Duration (minutes)</label>
+            <input class="form-control" type="number" id="duration_minutes" name="duration_minutes" min="1" value="10" required>
 
-        <label>Course:</label>
-        <select class="form-select" name="course_id" required>
-            {% for course in courses %}
-                <option value="{{ course.id }}">
-                    {{ course.title }}
-                </option>
-            {% endfor %}
-        </select>
+            <label for="start_time">Opens</label>
+            <input class="form-control" type="datetime-local" id="start_time" name="start_time" required>
 
-        <br><br>
+            <label for="end_time">Closes</label>
+            <input class="form-control" type="datetime-local" id="end_time" name="end_time" required>
 
-        <label>Quiz Title:</label>
-        <input class="form-control" type="text" name="title" maxlength="150" required>
+            <label for="max_attempts">Maximum attempts</label>
+            <input class="form-control" type="number" id="max_attempts" name="max_attempts" min="1" value="1" required>
 
-        <br><br>
+            <label><input type="checkbox" name="shuffle" checked>Shuffle questions and options</label>
+            <label><input type="checkbox" name="show_answers" checked>Show answers after the quiz closes</label>
 
-        <label>Duration (minutes):</label>
-        <input class="form-control" type="number" name="duration_minutes"
-               min="1" value="10" required>
+            <button class="btn btn-primary" type="submit">Create Quiz</button>
+        </form>
+    </section>
 
-        <br><br>
-
-        <label>Start Time:</label>
-        <input class="form-control" type="datetime-local" name="start_time" required>
-
-        <br><br>
-
-        <label>End Time:</label>
-        <input class="form-control" type="datetime-local" name="end_time" required>
-
-        <br><br>
-
-        <label>Maximum Attempts:</label>
-        <input class="form-control" type="number" name="max_attempts"
-               min="1" value="1" required>
-
-        <br><br>
-
-        <label>
-            <input type="checkbox" name="shuffle" checked>
-            Shuffle Questions
-        </label>
-
-        <br><br>
-
-        <label>
-            <input type="checkbox" name="show_answers" checked>
-            Show Answers
-        </label>
-
-        <br><br>
-
-        <button class="btn btn-primary" type="submit">Create Quiz</button>
-
-    </form>
-
-    <hr>
-
-    <h2>My Quizzes</h2>
-
-    <table class="table table-bordered mobile-table">
-
-        <tr>
-            <th>Title</th>
-            <th>Duration</th>
-            <th>Start Time</th>
-            <th>End Time</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
-
-        {% for quiz in quizzes %}
-
-        <tr>
-            <td data-label="Title">{{ quiz.title }} <a href="/analytics/{{ quiz.id }}">Results</a></td>
-            <td data-label="Duration">{{ quiz.duration_minutes }}</td>
-            <td data-label="Start Time">{{ quiz.start_time }}</td>
-            <td data-label="End Time">{{ quiz.end_time }}</td>
-            <td data-label="Status">
-                {% if quiz.is_published %}
-                    Published
-                {% else %}
-                    Draft
-                {% endif %}
-            </td>
-
-            <td data-label="Action">
-                <a href="/quizzes/{{ quiz.id }}/builder">
-                    Open Quiz
-                </a>
-                <a href="/accommodations/?quiz_id={{ quiz.id }}">Accommodations</a>
-            </td>
-        </tr>
-
+    <section class="sheet">
+        <h2>My Courses</h2>
+        {% for course in courses %}
+        <p>
+            <strong>{{ course.title }}</strong> ({{ course.code }})<br>
+            <a href="/questions/course/{{ course.id }}">Manage Questions</a>
+        </p>
+        {% else %}
+        <p class="muted">No courses assigned to you yet. The admin assigns courses to instructors.</p>
         {% endfor %}
-
-    </table>
+    </section>
+</div>
 {% endblock %}

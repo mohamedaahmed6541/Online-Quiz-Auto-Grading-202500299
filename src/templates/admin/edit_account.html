@@ -2,8 +2,9 @@
 {% block title %}Edit Account{% endblock %}
 {% block content %}
 <h1>Edit Account</h1>
-<p>{{ account.email }}</p>
+<p class="page-lead">{{ account.email }}</p>
 
+<section class="sheet">
 <form method="POST" action="/admin/accounts/{{ account.id }}/edit">
     <input type="hidden" name="token" value="{{ session['account_token'] }}">
     <label for="name">Name</label>
@@ -21,6 +22,7 @@
         </select>
     </p>
     <button type="submit">Save changes</button>
-    <a href="/admin/accounts">Cancel</a>
+    <a class="btn btn-quiet" href="/admin/accounts">Cancel</a>
 </form>
+</section>
 {% endblock %}

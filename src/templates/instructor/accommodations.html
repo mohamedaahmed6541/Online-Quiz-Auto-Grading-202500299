@@ -2,8 +2,9 @@
 {% block title %}Quiz Accommodations{% endblock %}
 {% block content %}
     <h1>Quiz Accommodations</h1>
-<p>Give one student extra time or attempts without changing the quiz for others.</p>
+<p class="page-lead">Give one student extra time or attempts without changing the quiz for others.</p>
 
+<section class="sheet">
 {% if quizzes %}
     <form method="GET" action="/accommodations/">
         <label for="quiz">Quiz</label>
@@ -81,4 +82,5 @@
         {% endfor %}
     </ul>
 {% endif %}
+</section>
 {% endblock %}
