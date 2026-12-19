@@ -91,7 +91,7 @@ def test_quiz_creation():
     assert not quiz.is_published
 
 
-@patch("repositories.quiz_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_factory_returns_quiz_repository(mock_db):
     repo = RepositoryFactory.get_repository("quiz")
 
