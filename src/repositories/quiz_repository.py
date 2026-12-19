@@ -257,15 +257,14 @@ class QuizRepository:
     # FR10
     def publish_draft(self, quiz_id):
         cursor = self.db.cursor(dictionary=True, buffered=True)
-
-        cursor.execute(
-            """
-            UPDATE quizzes
-            SET is_published = TRUE
-            WHERE id = %s
-            """,
-            (quiz_id,)
-        )
-
-        cursor.close()
-
+        try:
+            cursor.execute(
+                """
+                UPDATE quizzes SET is_published = TRUE
+                WHERE id = %s AND is_published = FALSE
+                """,
+                (quiz_id,)
+            )
+            return cursor.rowcount == 1
+        finally:
+            cursor.close()
