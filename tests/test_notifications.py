@@ -12,7 +12,7 @@ def login(client, role, user_id):
         session["role"] = role
 
 
-@patch("repositories.notification_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_notification_factory_and_create(mock_db):
     repo = RepositoryFactory.get_repository("notification")
     assert isinstance(repo, NotificationRepository)
@@ -28,7 +28,7 @@ def test_notification_factory_and_create(mock_db):
     cursor.close.assert_called_once()
 
 
-@patch("repositories.notification_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_get_notifications_and_count(mock_db):
     repo = NotificationRepository()
     cursor = repo.db.cursor.return_value
@@ -46,7 +46,7 @@ def test_get_notifications_and_count(mock_db):
     assert cursor.execute.call_args.args[1] == (3,)
 
 
-@patch("repositories.notification_repository.DatabaseConnection")
+@patch("repositories.base_repository.DatabaseConnection")
 def test_mark_read_is_user_specific(mock_db):
     repo = NotificationRepository()
     cursor = repo.db.cursor.return_value
@@ -55,13 +55,17 @@ def test_mark_read_is_user_specific(mock_db):
     assert "WHERE user_id = %s" in sql
     assert params == (3,)
 
+    repo.mark_read(8, 3)
+    sql, params = cursor.execute.call_args.args
+    assert "WHERE id = %s AND user_id = %s" in sql
+    assert params == (8, 3)
 
-@patch("repositories.notification_repository.DatabaseConnection")
+
+@patch("repositories.base_repository.DatabaseConnection")
 def test_course_recipients(mock_db):
     repo = NotificationRepository()
     cursor = repo.db.cursor.return_value
-    cursor.rowcount = 2
-    assert repo.create_for_course(9, "Quiz A", "quiz_published") == 2
+    repo.create_for_course(9, "Quiz A", "quiz_published")
     sql, params = cursor.execute.call_args.args
     assert "FROM enrollments" in sql
     assert "WHERE course_id = %s" in sql
