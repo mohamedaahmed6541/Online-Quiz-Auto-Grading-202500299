@@ -1,12 +1,7 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Instructor Dashboard</title>
-</head>
-<body>
-
-    <h1>Instructor Dashboard</h1>
+{% extends "base.html" %}
+{% block title %}Instructor Dashboard{% endblock %}
+{% block content %}
+<h1>Instructor Dashboard</h1>
 
     <p>Welcome, {{ session["name"] }}</p>
 
@@ -14,13 +9,9 @@
     |
     <a href="/logout">Logout</a>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
+    
 
-    {% if success %}
-        <p style="color: green;">{{ success }}</p>
-    {% endif %}
+    
 
     <hr>
 
@@ -44,7 +35,7 @@
     <form method="POST" action="/quizzes/create">
 
         <label>Course:</label>
-        <select name="course_id" required>
+        <select class="form-select" name="course_id" required>
             {% for course in courses %}
                 <option value="{{ course.id }}">
                     {{ course.title }}
@@ -55,28 +46,28 @@
         <br><br>
 
         <label>Quiz Title:</label>
-        <input type="text" name="title" maxlength="150" required>
+        <input class="form-control" type="text" name="title" maxlength="150" required>
 
         <br><br>
 
         <label>Duration (minutes):</label>
-        <input type="number" name="duration_minutes"
+        <input class="form-control" type="number" name="duration_minutes"
                min="1" value="10" required>
 
         <br><br>
 
         <label>Start Time:</label>
-        <input type="datetime-local" name="start_time" required>
+        <input class="form-control" type="datetime-local" name="start_time" required>
 
         <br><br>
 
         <label>End Time:</label>
-        <input type="datetime-local" name="end_time" required>
+        <input class="form-control" type="datetime-local" name="end_time" required>
 
         <br><br>
 
         <label>Maximum Attempts:</label>
-        <input type="number" name="max_attempts"
+        <input class="form-control" type="number" name="max_attempts"
                min="1" value="1" required>
 
         <br><br>
@@ -95,7 +86,7 @@
 
         <br><br>
 
-        <button type="submit">Create Quiz</button>
+        <button class="btn btn-primary" type="submit">Create Quiz</button>
 
     </form>
 
@@ -103,7 +94,7 @@
 
     <h2>My Quizzes</h2>
 
-    <table border="1" cellpadding="8">
+    <table class="table table-bordered mobile-table">
 
         <tr>
             <th>Title</th>
@@ -117,12 +108,12 @@
         {% for quiz in quizzes %}
 
         <tr>
-            <td>{{ quiz.title }}</td>
-            <td>{{ quiz.duration_minutes }}</td>
-            <td>{{ quiz.start_time }}</td>
-            <td>{{ quiz.end_time }}</td>
+            <td data-label="Title">{{ quiz.title }}</td>
+            <td data-label="Duration">{{ quiz.duration_minutes }}</td>
+            <td data-label="Start Time">{{ quiz.start_time }}</td>
+            <td data-label="End Time">{{ quiz.end_time }}</td>
 
-            <td>
+            <td data-label="Status">
                 {% if quiz.is_published %}
                     Published
                 {% else %}
@@ -130,7 +121,7 @@
                 {% endif %}
             </td>
 
-            <td>
+            <td data-label="Action">
                 <a href="/quizzes/{{ quiz.id }}/builder">
                     Open Quiz
                 </a>
@@ -140,6 +131,4 @@
         {% endfor %}
 
     </table>
-
-</body>
-</html>
+{% endblock %}
