@@ -1,5 +1,4 @@
 from flask import Blueprint, render_template, request, session, redirect
-from mysql.connector import IntegrityError
 from repositories.repository_factory import RepositoryFactory
 
 
@@ -96,25 +95,11 @@ def create_course():
             error="Invalid instructor."
         )
 
-    courses = repo.get_all()
+    if repo.code_exists(code):
+        return render_dashboard(repo, error="Course code already exists.")
 
-    for course in courses:
-        if course.code.upper() == code:
-            return render_dashboard(
-                repo,
-                error="Course code already exists."
-            )
-
-    try:
-        repo.create(title, code, instructor_id)
-
-    except IntegrityError as error:
-        if error.errno == 1062:
-            return render_dashboard(
-                repo,
-                error="Course code already exists."
-            )
-        raise
+    if repo.create(title, code, instructor_id) is None:
+        return render_dashboard(repo, error="Course code already exists.")
 
     return render_dashboard(
         repo,
