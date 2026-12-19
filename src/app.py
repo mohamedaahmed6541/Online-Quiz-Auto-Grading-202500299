@@ -14,12 +14,7 @@ from controllers.admin_controller import admin_bp
 from controllers.notification_controller import notification_bp
 
 
-def create_app(config_name="development"):
-    app = Flask(__name__)
-    app.config.from_object(config_by_name[config_name])
-
-    DatabaseConnection.init_app(app)
-
+def register_blueprints(app):
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(accommodation_bp)
@@ -30,6 +25,15 @@ def create_app(config_name="development"):
     app.register_blueprint(quiz_bp)
     app.register_blueprint(question_bp)
     app.register_blueprint(notification_bp)
+
+
+def create_app(config_name="development"):
+    app = Flask(__name__)
+    app.config.from_object(config_by_name[config_name])
+
+    DatabaseConnection.init_app(app)
+
+    register_blueprints(app)
 
     @app.route("/")
     def home():
