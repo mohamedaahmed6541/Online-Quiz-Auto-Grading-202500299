@@ -48,7 +48,7 @@ class RegradeRepository(BaseRepository):
         return self.fetch_one(
             "SELECT regrade_requests.id, regrade_requests.status, regrade_requests.answer_id, "
             "answers.attempt_id, answers.points_earned, questions.points AS max_points, "
-            "courses.instructor_id "
+            "courses.instructor_id, attempts.student_id, quizzes.title AS quiz_title "
             "FROM regrade_requests "
             "JOIN answers ON answers.id = regrade_requests.answer_id "
             "JOIN questions ON questions.id = answers.question_id "
