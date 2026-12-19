@@ -12,6 +12,8 @@
 
     <a href="/questions/">Question Bank</a>
     |
+    <a href="/accommodations/">Accommodations</a>
+    |
     <a href="/logout">Logout</a>
 
     {% if error %}
@@ -134,6 +136,7 @@
                 <a href="/quizzes/{{ quiz.id }}/builder">
                     Open Quiz
                 </a>
+                <a href="/accommodations/?quiz_id={{ quiz.id }}">Accommodations</a>
             </td>
         </tr>
 
