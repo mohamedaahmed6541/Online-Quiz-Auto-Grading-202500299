@@ -3,33 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Online Quiz{% endblock %}</title>
+    <title>{% block title %}Online Quiz{% endblock %} | Online Quiz</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Public+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to content</a>
+
+    {% set role = session.get("role") %}
+    {% set path = request.path %}
+
+    {% macro nav(href, icon, label, active) %}
+        <a class="nav-item{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>
+            <i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}
+        </a>
+    {% endmacro %}
+
+    {% if request.endpoint in ("auth.login", "auth.register") %}
+    <div class="auth-page">
+        <section class="auth-side">
+            <a class="quiz-brand" href="/"><span class="brand-mark">Q</span>Online Quiz</a>
+            <h1>Timed quizzes, graded the moment you submit.</h1>
+            <p>Answers save while you work, the clock runs on the server, and multi-select questions earn partial credit.</p>
+            <div class="demo-sheet" aria-hidden="true">
+                <div class="demo-row"><span>A</span>Many Views Combined</div>
+                <div class="demo-row filled"><span>B</span>Model View Controller</div>
+                <div class="demo-row"><span>C</span>Main Version Control</div>
+            </div>
+        </section>
+        <section class="auth-form">
+            <main id="main-content" class="quiz-main">
+                {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                {% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
+                {% block auth_content %}{% endblock %}
+            </main>
+        </section>
+    </div>
+    {% else %}
     <div class="quiz-shell">
         <nav class="quiz-sidebar" aria-label="Main navigation">
-            <a class="quiz-brand" href="/dashboard">Online Quiz</a>
-            {% if session.get("role") %}
-                <a href="/dashboard">Dashboard</a>
-                {% if session.get("role") == "instructor" %}
-                    <a href="/questions/">Question Bank</a>
-                    <a href="/accommodations/">Accommodations</a>
-                    <a href="/grading/regrades">Regrade Requests</a>
-                {% elif session.get("role") == "student" %}
-                    <a href="/enrollment/">My Courses</a>
-                {% elif session.get("role") == "admin" %}
-                    <a href="/admin/accounts">Accounts</a>
+            <a class="quiz-brand" href="/dashboard"><span class="brand-mark">Q</span>Online Quiz</a>
+            {% if role %}
+                <div class="sidebar-user">
+                    <strong>{{ session.get("name") }}</strong>
+                    <span class="role-tag">{{ role|title }}</span>
+                </div>
+                {% if role == "student" %}
+                    {{ nav("/enrollment/", "journal-check", "My quizzes", path.startswith("/enrollment") or path.startswith("/attempts") or path.startswith("/grading/result")) }}
+                {% elif role == "instructor" %}
+                    {{ nav("/quizzes/dashboard", "grid-1x2", "Dashboard", path.startswith("/quizzes") or path.startswith("/analytics")) }}
+                    {{ nav("/questions/", "collection", "Question bank", path.startswith("/questions")) }}
+                    {{ nav("/accommodations/", "person-plus", "Accommodations", path.startswith("/accommodations")) }}
+                    {{ nav("/grading/regrades", "pencil-square", "Regrade requests", path.startswith("/grading/regrades")) }}
+                {% elif role == "admin" %}
+                    {{ nav("/admin/dashboard", "building", "Courses", path == "/admin/dashboard") }}
+                    {{ nav("/admin/accounts", "people", "Accounts", path.startswith("/admin/accounts")) }}
                 {% endif %}
-                <a href="/notifications/">Notifications</a>
-                <a href="/logout">Logout</a>
+                {{ nav("/notifications/", "bell", "Notifications", path.startswith("/notifications")) }}
+                <div class="nav-bottom">
+                    {{ nav("/logout", "box-arrow-left", "Log out", false) }}
+                </div>
             {% else %}
-                <a href="/login">Login</a>
-                <a href="/register">Register</a>
+                {{ nav("/login", "box-arrow-in-right", "Log in", false) }}
+                {{ nav("/register", "person-plus", "Create account", false) }}
             {% endif %}
         </nav>
         <main id="main-content" class="quiz-main">
@@ -45,5 +86,6 @@
             {% block content %}{% endblock %}
         </main>
     </div>
+    {% endif %}
 </body>
 </html>

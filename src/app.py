@@ -1,5 +1,5 @@
 import os
-from flask import Flask
+from flask import Flask, render_template
 from config import config_by_name
 from core.db_singleton import DatabaseConnection
 from controllers.auth_controller import auth_bp
@@ -37,10 +37,7 @@ def create_app(config_name="development"):
 
     @app.route("/")
     def home():
-        return """
-        <h1>Online Quiz &amp; Auto-Grading System</h1>
-        <p><a href='/login'>Login</a> | <a href='/register'>Register</a></p>
-        """
+        return render_template("home.html")
 
     return app
 
