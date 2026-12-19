@@ -1,32 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ quiz.title }}</title>
-</head>
-<body>
-    <h1>{{ quiz.title }}</h1>
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block content %}
+<h1>{{ quiz.title }}</h1>
 
-    <h2>Instructions</h2>
-    <ul>
-        <li>Time limit: {{ quiz.duration_minutes }} minutes, starting when you press Start.</li>
-        <li>Available until: {{ quiz.end_time }}</li>
-        <li>Attempts used: {{ used }} of {{ quiz.max_attempts }}</li>
-        <li>Your answers are saved automatically while you work.</li>
-    </ul>
+<h2>Instructions</h2>
+<ul>
+    <li>Time limit: {{ minutes }} minutes, starting when you press Start.</li>
+    <li>Available until: {{ quiz.end_time }}</li>
+    <li>Attempts used: {{ used }} of {{ max_attempts }}</li>
+    <li>Your answers are saved automatically while you work.</li>
+</ul>
 
-    {% if open_attempt %}
-    <p>You have an attempt in progress.</p>
-    <a href="/attempts/{{ open_attempt.id }}">Continue attempt</a>
-    {% elif error %}
-    <p style="color: red;">{{ error }}</p>
-    {% else %}
-    <form action="/attempts/quiz/{{ quiz.id }}/start" method="POST">
-        <button type="submit">Start</button>
-    </form>
-    {% endif %}
+{% if open_attempt %}
+<p>You have an attempt in progress.</p>
+<a href="/attempts/{{ open_attempt.id }}">Continue attempt</a>
+{% elif not error %}
+<form action="/attempts/quiz/{{ quiz.id }}/start" method="POST">
+    <button type="submit">Start</button>
+</form>
+{% endif %}
 
-    <p><a href="/enrollment/">Back to dashboard</a></p>
-</body>
-</html>
+<p><a href="/enrollment/">Back to dashboard</a></p>
+{% endblock %}

@@ -13,14 +13,14 @@ class Attempt:
         self.status = status
 
     @staticmethod
-    def can_start(quiz, attempts_used, now):
+    def can_start(quiz, attempts_used, now, extra_attempts=0):
         if not quiz.is_published:
             return "This quiz is not published"
         if now < quiz.start_time:
             return "Not open yet"
         if now > quiz.end_time:
             return "Closed"
-        if attempts_used >= quiz.max_attempts:
+        if attempts_used >= quiz.max_attempts + extra_attempts:
             return "Attempt limit reached"
         return None    
     

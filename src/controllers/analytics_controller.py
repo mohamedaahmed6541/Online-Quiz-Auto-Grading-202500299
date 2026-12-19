@@ -1,10 +1,9 @@
-import csv
 from datetime import datetime
-from io import StringIO
 from statistics import mean, median
 
 from flask import Blueprint, Response, redirect, render_template, session
 from repositories.repository_factory import RepositoryFactory
+from core.results_exporter import ResultsExporter
 
 
 analytics_bp = Blueprint("analytics", __name__, url_prefix="/analytics")
@@ -117,13 +116,6 @@ def results(quiz_id):
     )
 
 
-def safe_cell(value):
-    # Prevent user-supplied names or emails from becoming spreadsheet formulas.
-    if value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(("=", "+", "-", "@")):
-        return "'" + value
-    return value
-
-
 @analytics_bp.route("/<int:quiz_id>/csv")
 def export_csv(quiz_id):
     if session.get("role") != "instructor":
@@ -136,17 +128,8 @@ def export_csv(quiz_id):
     if not ready(quiz):
         return "Results are available after a published quiz closes.", 403
 
-    output = StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["Student ID", "Name", "Email", "Attempt", "Score",
-                     "Total points", "Percent", "Submitted at"])
-    for row in best_results(repo.get_results(quiz.id)):
-        writer.writerow([
-            row["student_id"], safe_cell(row["name"]), safe_cell(row["email"]),
-            row["attempt_number"], row["score"], row["total_points"],
-            f'{row["percent"]:.2f}', row["submit_time"] or ""
-        ])
+    csv_text = ResultsExporter().export(best_results(repo.get_results(quiz.id)))
 
-    return Response(output.getvalue(), mimetype="text/csv",
+    return Response(csv_text, mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename=quiz-{quiz.id}-results.csv",
                              "Cache-Control": "no-store"})

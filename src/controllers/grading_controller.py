@@ -128,8 +128,13 @@ def resolve_regrade(request_id):
     decision = request.form.get("decision", "")
     response = request.form.get("response", "").strip()
 
+    notification_repo = RepositoryFactory.get_repository("notification")
+
     if decision == "reject":
         regrade_repo.resolve(request_id, "rejected", response)
+        notification_repo.create(details["student_id"],
+                                 "Your regrade request for " + details["quiz_title"] + " was rejected.",
+                                 "regrade_resolved")
         return render_regrades(success="Request rejected")
 
     if decision != "accept":
@@ -147,5 +152,9 @@ def resolve_regrade(request_id):
     RepositoryFactory.get_repository("attempt").recalculate_score(details["attempt_id"])
     regrade_repo.add_audit_log(details["answer_id"], session["user_id"], old_points, new_points)
     regrade_repo.resolve(request_id, "accepted", response)
+    notification_repo.create(details["student_id"],
+                             "Your regrade request for " + details["quiz_title"] +
+                             " was accepted. Your score has been updated.",
+                             "regrade_resolved")
 
     return render_regrades(success="Request accepted and the score was updated")

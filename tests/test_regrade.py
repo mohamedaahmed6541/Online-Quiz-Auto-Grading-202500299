@@ -112,7 +112,8 @@ def test_regrade_refused_for_another_students_answer(mock_factory, client):
 
 def pending_details(instructor_id=2):
     return {"id": 7, "status": "pending", "answer_id": 100, "attempt_id": 10,
-            "points_earned": 0, "max_points": 2, "instructor_id": instructor_id}
+            "points_earned": 0, "max_points": 2, "instructor_id": instructor_id,
+            "student_id": 3, "quiz_title": "Week 1 Quiz"}
 
 
 @patch("controllers.grading_controller.RepositoryFactory")
@@ -130,6 +131,10 @@ def test_instructor_accepts_regrade_and_score_is_updated(mock_factory, client):
     mock_repo.recalculate_score.assert_called_once_with(10)
     mock_repo.add_audit_log.assert_called_once_with(100, 2, 0, 2.0)
     mock_repo.resolve.assert_called_once_with(7, "accepted", "Fair point")
+    user_id, message, type = mock_repo.create.call_args.args
+    assert user_id == 3
+    assert "accepted" in message
+    assert type == "regrade_resolved"
 
 
 @patch("controllers.grading_controller.RepositoryFactory")
@@ -159,6 +164,7 @@ def test_instructor_rejects_regrade(mock_factory, client):
 
     mock_repo.resolve.assert_called_once_with(7, "rejected", "The answer is wrong")
     mock_repo.update_points.assert_not_called()
+    assert "rejected" in mock_repo.create.call_args.args[1]
 
 
 @patch("controllers.grading_controller.RepositoryFactory")

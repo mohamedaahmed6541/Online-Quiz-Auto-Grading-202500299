@@ -1,98 +1,88 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Student Dashboard</title>
-</head>
-<body>
-    <h1>Welcome, {{ name }}</h1>
-    <a href="/logout">Logout</a>
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<h1>Welcome, {{ name }}</h1>
 
-    <h2>Enroll in a course</h2>
+<p>
+    <a href="/notifications/">Notifications</a>
+    {% if unread %}<span class="badge bg-danger">{{ unread }} new</span>{% endif %}
+</p>
 
-    {% if error %}
-    <p style="color: red;">{{ error }}</p>
-    {% endif %}
-    {% if success %}
-    <p style="color: green;">{{ success }}</p>
-    {% endif %}
+<h2>Enroll in a course</h2>
+<form action="/enrollment/enroll" method="POST">
+    <label for="code">Course code</label>
+    <input type="text" id="code" name="code" placeholder="e.g. XYZ-123" required>
+    <button type="submit">Enroll</button>
+</form>
 
-    <form action="/enrollment/enroll" method="POST">
-        <label for="code">Course code</label>
-        <input type="text" id="code" name="code" placeholder="e.g. XYZ-123" required>
-        <button type="submit">Enroll</button>
-    </form>
+<h2>My courses</h2>
+{% if courses %}
+<ul>
+    {% for c in courses %}
+    <li>{{ c.code }} - {{ c.title }}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>You are not enrolled in any course yet.</p>
+{% endif %}
 
-    <h2>My courses</h2>
-    {% if courses %}
-    <ul>
-        {% for c in courses %}
-        <li>{{ c.code }} - {{ c.title }}</li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p>You are not enrolled in any course yet.</p>
-    {% endif %}
-    
-    <h2>Available quizzes</h2>
-    {% if quizzes %}
-    <table border="1" cellpadding="6">
-        <tr>
-            <th>Quiz</th>
-            <th>Duration</th>
-            <th>Closes</th>
-            <th>Attempts</th>
-            <th>Action</th>
-        </tr>
-        {% for item in quizzes %}
-        <tr>
-            <td>{{ item.quiz.title }}</td>
-            <td>{{ item.quiz.duration_minutes }} min</td>
-            <td>{{ item.quiz.end_time }}</td>
-            <td>{{ item.used }} / {{ item.quiz.max_attempts }}</td>
-            <td>
-                {% if item.status %}
-                {{ item.status }}
-                {% else %}
-                <a href="/attempts/quiz/{{ item.quiz.id }}">Start</a>
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
-    {% else %}
-    <p>No quizzes available.</p>
-    {% endif %}
-    
-    <h2>Attempt history</h2>
-    {% if history %}
-    <table border="1" cellpadding="6">
-        <tr>
-            <th>Quiz</th>
-            <th>Attempt</th>
-            <th>Status</th>
-            <th>Score</th>
-            <th>Action</th>
-        </tr>
-        {% for h in history %}
-        <tr>
-            <td>{{ h.quiz_title }}</td>
-            <td>{{ h.attempt_number }}</td>
-            <td>{{ h.status }}</td>
-            <td>{% if h.score is not none %}{{ h.score }}{% else %}-{% endif %}</td>
-            <td>
-                {% if h.status == "in_progress" %}
-                <a href="/attempts/{{ h.id }}">Continue</a>
-                {% else %}
-                <a href="/grading/result/{{ h.id }}">View feedback</a>
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
-    {% else %}
-    <p>No attempts yet.</p>
-    {% endif %}
-</body>
-</html>
+<h2>Available quizzes</h2>
+{% if quizzes %}
+<table class="mobile-table">
+    <tr>
+        <th>Quiz</th>
+        <th>Duration</th>
+        <th>Closes</th>
+        <th>Attempts</th>
+        <th>Action</th>
+    </tr>
+    {% for item in quizzes %}
+    <tr>
+        <td data-label="Quiz">{{ item.quiz.title }}</td>
+        <td data-label="Duration">{{ item.minutes }} min</td>
+        <td data-label="Closes">{{ item.quiz.end_time }}</td>
+        <td data-label="Attempts">{{ item.used }} / {{ item.max_attempts }}</td>
+        <td data-label="Action">
+            {% if item.status %}
+            {{ item.status }}
+            {% else %}
+            <a href="/attempts/quiz/{{ item.quiz.id }}">Start</a>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No quizzes available.</p>
+{% endif %}
+
+<h2>Attempt history</h2>
+{% if history %}
+<table class="mobile-table">
+    <tr>
+        <th>Quiz</th>
+        <th>Attempt</th>
+        <th>Status</th>
+        <th>Score</th>
+        <th>Action</th>
+    </tr>
+    {% for h in history %}
+    <tr>
+        <td data-label="Quiz">{{ h.quiz_title }}</td>
+        <td data-label="Attempt">{{ h.attempt_number }}</td>
+        <td data-label="Status">{{ h.status }}</td>
+        <td data-label="Score">{% if h.score is not none %}{{ h.score }}{% else %}-{% endif %}</td>
+        <td data-label="Action">
+            {% if h.status == "in_progress" %}
+            <a href="/attempts/{{ h.id }}">Continue</a>
+            {% else %}
+            <a href="/grading/result/{{ h.id }}">View feedback</a>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No attempts yet.</p>
+{% endif %}
+{% endblock %}

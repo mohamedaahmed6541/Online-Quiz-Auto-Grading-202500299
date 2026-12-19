@@ -262,3 +262,81 @@ def test_regrade_request_rejected_keeps_score(db_client):
     row = BaseRepository().fetch_one("SELECT status FROM regrade_requests WHERE id=%s", (request_id,))
     assert row["status"] == "rejected"
 
+
+def add_accommodation(data, extra_minutes, extra_attempts):
+    BaseRepository().execute(
+        "INSERT INTO accommodations (quiz_id, student_id, extra_minutes, extra_attempts) "
+        "VALUES (%s, %s, %s, %s)",
+        (data["quiz_id"], data["student_id"], extra_minutes, extra_attempts)
+    )
+
+
+def test_extra_minutes_keep_the_attempt_open(db_client):
+    data = add_quiz_data()
+    add_accommodation(data, 15, 0)
+    attempt_id = enroll_and_start(db_client, data)
+    BaseRepository().execute(
+        "UPDATE attempts SET start_time = NOW() - INTERVAL 40 MINUTE WHERE id=%s", (attempt_id,)
+    )
+
+    page = db_client.get("/attempts/" + str(attempt_id))
+    assert page.status_code == 200
+    assert b"What does MVC stand for?" in page.data
+
+    BaseRepository().execute(
+        "UPDATE attempts SET start_time = NOW() - INTERVAL 46 MINUTE WHERE id=%s", (attempt_id,)
+    )
+    response = db_client.get("/attempts/" + str(attempt_id))
+    assert response.headers["Location"] == "/grading/result/" + str(attempt_id)
+
+
+def test_extra_attempt_allows_a_second_attempt(db_client):
+    data = add_quiz_data(max_attempts=1)
+    add_accommodation(data, 0, 1)
+    attempt_id = enroll_and_start(db_client, data)
+    db_client.post("/attempts/" + str(attempt_id) + "/submit")
+
+    page = db_client.get("/enrollment/")
+    assert b"1 / 2" in page.data
+
+    response = db_client.post("/attempts/quiz/" + str(data["quiz_id"]) + "/start")
+    assert response.status_code == 302
+    count = BaseRepository().fetch_one("SELECT COUNT(*) AS total FROM attempts")["total"]
+    assert count == 2
+
+
+def test_resolved_regrade_notifies_student(db_client):
+    data = add_quiz_data()
+    attempt_id = enroll_and_start(db_client, data)
+    db_client.post("/attempts/" + str(attempt_id) + "/save",
+                   data={"question_id": data["mcq_id"], "option_ids": [data["mcq_wrong"]]})
+    db_client.post("/attempts/" + str(attempt_id) + "/submit")
+    answer = BaseRepository().fetch_one("SELECT id FROM answers WHERE attempt_id=%s", (attempt_id,))
+    db_client.post("/grading/regrade/" + str(answer["id"]), data={"reason": "Please check"})
+
+    db_client.get("/logout")
+    login(db_client, "sami@test.com")
+    request_id = BaseRepository().fetch_one("SELECT id FROM regrade_requests")["id"]
+    db_client.post("/grading/regrades/" + str(request_id),
+                   data={"decision": "accept", "new_points": "1", "response": "OK"})
+
+    db_client.get("/logout")
+    login(db_client, "ali@test.com")
+    page = db_client.get("/enrollment/")
+    assert b"1 new" in page.data
+
+    page = db_client.get("/notifications/")
+    assert b"was accepted" in page.data
+    page = db_client.get("/enrollment/")
+    assert b"1 new" not in page.data
+
+
+def test_result_page_can_be_printed(db_client):
+    data = add_quiz_data()
+    attempt_id = enroll_and_start(db_client, data)
+    db_client.post("/attempts/" + str(attempt_id) + "/submit")
+
+    page = db_client.get("/grading/result/" + str(attempt_id))
+    assert b"Print Grades" in page.data
+    assert b"print.css" in page.data
+

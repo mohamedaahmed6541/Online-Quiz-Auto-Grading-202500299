@@ -10,6 +10,29 @@
 
 These are test plans, not measured load-test outcomes. Apache JMeter and a working local MySQL/browser executable were unavailable in the preparation environment. Use an isolated test database and local app. Never run the load scenario against real student data.
 
+## Quick check without JMeter (NFR1 and NFR5)
+
+`nfr_load_check.py` seeds 100 students into an empty `quiz_load_db`, logs them in, then:
+
+- NFR1: runs 100 students at the same time, each doing 5 rounds of dashboard + quiz page + auto-save (1,500 requests), and reports the 95th percentile and the share within 2 seconds.
+- NFR5: releases 100 submissions of expired attempts at the same moment and checks that all 100 attempts are graded in the database.
+
+```powershell
+(Get-Content deployment\schema.sql -Raw) -replace 'quiz_db', 'quiz_load_db' | mysql -u root -p
+$env:DB_NAME = "quiz_load_db"
+python src/app.py
+```
+
+In a second window (same DB_PASSWORD):
+
+```powershell
+pip install requests
+$env:DB_NAME = "quiz_load_db"
+python docs/testing/nfr_load_check.py
+```
+
+Screenshot the output for the report. To run it again, drop `quiz_load_db` and create it again.
+
 ## Setup (Windows PowerShell, project root)
 
 Install Apache JMeter 5.6.x and Java using their official distribution; put the JMeter bin directory on PATH. Use the project venv and set DB_HOST, DB_USER, DB_PASSWORD to your local MySQL server.
