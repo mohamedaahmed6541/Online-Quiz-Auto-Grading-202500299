@@ -1,79 +1,63 @@
-from core.db_singleton import DatabaseConnection
 from models.user import Notification
+from repositories.base_repository import BaseRepository
 
 
-class NotificationRepository:
-    def __init__(self):
-        self.db = DatabaseConnection().get_connection()
-
+class NotificationRepository(BaseRepository):
     def create(self, user_id, message, type):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        try:
-            cursor.execute(
-                """
-                INSERT INTO notifications (user_id, message, type)
-                VALUES (%s, %s, %s)
-                """,
-                (user_id, message, type)
-            )
-            return cursor.lastrowid
-        finally:
-            cursor.close()
+        return self.execute(
+            """
+            INSERT INTO notifications (user_id, message, type)
+            VALUES (%s, %s, %s)
+            """,
+            (user_id, message, type)
+        )
 
     def create_for_course(self, course_id, message, type):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        try:
-            cursor.execute(
-                """
-                INSERT INTO notifications (user_id, message, type)
-                SELECT student_id, %s, %s
-                FROM enrollments
-                WHERE course_id = %s
-                """,
-                (message, type, course_id)
-            )
-            return cursor.rowcount
-        finally:
-            cursor.close()
+        self.execute(
+            """
+            INSERT INTO notifications (user_id, message, type)
+            SELECT student_id, %s, %s
+            FROM enrollments
+            WHERE course_id = %s
+            """,
+            (message, type, course_id)
+        )
 
     def get_for_user(self, user_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        try:
-            cursor.execute(
-                """
-                SELECT * FROM notifications
-                WHERE user_id = %s
-                ORDER BY created_at DESC, id DESC
-                """,
-                (user_id,)
-            )
-            return [Notification(**row) for row in cursor.fetchall()]
-        finally:
-            cursor.close()
+        rows = self.fetch_all(
+            """
+            SELECT * FROM notifications
+            WHERE user_id = %s
+            ORDER BY created_at DESC, id DESC
+            """,
+            (user_id,)
+        )
+        return [Notification(**row) for row in rows]
 
     def count_unread(self, user_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        try:
-            cursor.execute(
-                """
-                SELECT COUNT(*) AS unread_count FROM notifications
-                WHERE user_id = %s AND is_read = FALSE
-                """,
-                (user_id,)
-            )
-            return cursor.fetchone()["unread_count"]
-        finally:
-            cursor.close()
+        row = self.fetch_one(
+            """
+            SELECT COUNT(*) AS unread_count FROM notifications
+            WHERE user_id = %s AND is_read = FALSE
+            """,
+            (user_id,)
+        )
+        return row["unread_count"]
+
+    def mark_read(self, notification_id, user_id):
+        self.execute(
+            """
+            UPDATE notifications SET is_read = TRUE
+            WHERE id = %s AND user_id = %s
+            """,
+            (notification_id, user_id)
+        )
 
     def mark_all_read(self, user_id):
-        cursor = self.db.cursor(dictionary=True, buffered=True)
-        try:
-            cursor.execute(
-                """
-                UPDATE notifications SET is_read = TRUE
-                WHERE user_id = %s AND is_read = FALSE
-                """,
-                (user_id,)
-            )
-        finally:
-            cursor.close()
+        self.execute(
+            """
+            UPDATE notifications SET is_read = TRUE
+            WHERE user_id = %s AND is_read = FALSE
+            """,
+            (user_id,)
+        )
